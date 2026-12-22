@@ -7,6 +7,7 @@ import network
 import uasyncio
 import ure
 
+from apiserver.response import Response
 from webserver.util import CODE_TO_MESSAGE
 
 
@@ -23,9 +24,20 @@ class Request:
         )
 
 
+class RequestError(Exception):
+    def __init__(self, message, code):
+        super().__init__(message)
+        self.message = message
+        self.code = code
+
+
 class HTTPServer:
     backlog = 5
     end_line = "\r\n"
+    # Browsers send 500+ bytes of headers, so they are limited separately.
+    max_header_size = 2048
+    max_body_size = 512
+    request_timeout_ms = 5000
     http_proto_regex = ure.compile(
         "^(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE)\s(.*?)\sHTTP\/1\.1$"
     )
@@ -78,18 +90,83 @@ class HTTPServer:
             return None
         method = match.group(1)
         path = match.group(2)
-        headers = dict(header.split(": ", 1) for header in headers)
+        headers = {
+            key.strip(): value.strip()
+            for key, value in (header.split(":", 1) for header in headers)
+        }
         del request
         return Request(method, path, headers, body)
 
-    async def handle_request(self, reader, writer):
-        self.reconnect()
+    def content_length(self, headers) -> int:
+        for key, value in headers.items():
+            if key.lower() == "content-length":
+                try:
+                    length = int(value)
+                except ValueError:
+                    length = -1
+                if length < 0:
+                    raise RequestError("Invalid Content-Length", 400)
+                if length > self.max_body_size:
+                    raise RequestError("Payload Too Large", 413)
+                return length
+        return 0
+
+    async def read_request(self, reader):
+        # A single read() only returns what has arrived so far, which may be
+        # less than the full request.
+        separator = b"\r\n\r\n"
+        data = b""
+        while separator not in data:
+            if len(data) >= self.max_header_size:
+                raise RequestError("Request Header Fields Too Large", 431)
+            chunk = await reader.read(self.max_header_size - len(data))
+            if not chunk:
+                raise RequestError("Incomplete request", 400)
+            data += chunk
+        head, body = data.split(separator, 1)
         try:
-            request = None
-            request = await reader.read(1024)
-            request = self.parse_request(request.decode("utf8"))
-            response = self.handler.handle(request)
-            print("Content = {}".format(request))
+            request = self.parse_request(head.decode("utf8"))
+        except ValueError:
+            raise RequestError("Malformed request", 400)
+        if request is None:
+            return None
+        length = self.content_length(request.headers)
+        while len(body) < length:
+            chunk = await reader.read(length - len(body))
+            if not chunk:
+                raise RequestError("Incomplete request", 400)
+            body += chunk
+        try:
+            request.body = body[:length].decode("utf8")
+        except ValueError:
+            raise RequestError("Malformed request", 400)
+        return request
+
+    async def discard_input(self, reader):
+        # Closing a socket with unread data resets the connection, so the client
+        # may never see the error response.
+        try:
+            for _ in range(16):
+                if not await uasyncio.wait_for_ms(reader.read(512), 100):
+                    return
+        except uasyncio.TimeoutError:
+            pass
+
+    async def handle_request(self, reader, writer):
+        rejected = False
+        try:
+            self.reconnect()
+            try:
+                request = await uasyncio.wait_for_ms(
+                    self.read_request(reader), self.request_timeout_ms
+                )
+                response = self.handler.handle(request)
+                print("Content = {}".format(request))
+            except uasyncio.TimeoutError:
+                response = Response({"error": "Request Timeout", "code": 408}, 408)
+            except RequestError as e:
+                rejected = True
+                response = Response({"error": e.message, "code": e.code}, e.code)
             await writer.awrite(
                 "HTTP/1.1 {} {}{}".format(
                     response.code, CODE_TO_MESSAGE(response.code), self.end_line
@@ -101,15 +178,15 @@ class HTTPServer:
                 "Connection: close{}{}".format(self.end_line, self.end_line)
             )
             await writer.awrite("{}{}".format(response, self.end_line))
+            if rejected:
+                await self.discard_input(reader)
             gc.collect()
             await uasyncio.sleep_ms(5)
         except OSError as e:
             print(e)
         finally:
-            await reader.drain()
-            reader.close
-            await reader.wait_closed()
-            await writer.drain()
+            # reader and writer are the same Stream, whose socket is only
+            # closed by wait_closed().
             writer.close()
             await writer.wait_closed()
             # gc_info()

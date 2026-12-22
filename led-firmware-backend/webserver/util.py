@@ -63,6 +63,8 @@ def CODE_TO_MESSAGE(code):
         return "Expectation Failed"
     if code == 426:
         return "Upgrade Required"
+    if code == 431:
+        return "Request Header Fields Too Large"
     if code == 500:
         return "Internal Server Error"
     if code == 501:
