@@ -94,10 +94,30 @@ make test # or MICROPYTHON=/path/to/micropython make test
 cd led-firmware-frontend
 npm install
 npm run dev:mock # http://localhost:8181 with an in-memory mock of the API, no device needed
-npm run dev      # uses the device configured as API_URL in public/config.json
+```
+
+To use a real device set its address in `led-firmware-frontend/.env.local` and start `npm run dev`:
+
+```bash
+LED_DEVICE_URL=http://192.168.1.20
 ```
 
 The mock lives in `led-firmware-frontend/mock`. Its state is lost on restart.
+
+`npm run build` writes the website to `led-firmware-frontend/dist`. Serve it from the same origin as the API, e.g. with nginx:
+
+```nginx
+root /path/to/led-firmware-frontend/dist;
+
+location / {
+    try_files $uri /index.html;
+}
+
+location /api/v1/ {
+    proxy_pass http://192.168.1.20;
+    proxy_http_version 1.1; # the device rejects HTTP/1.0
+}
+```
 
 ## The Store Module
 
