@@ -13,15 +13,16 @@ TESTS = Path(__file__).resolve().parent
 BACKEND = TESTS.parent / "led-firmware-backend"
 MICROPYTHON = shutil.which(os.environ.get("MICROPYTHON", "micropython"))
 
+ROMFS = TESTS.parent / "build" / "led_firmware.romfs"
+
 ANIMATION = "/api/v1/animation/"
 PALETTES = "/api/v1/palettes/"
 COLOURS = PALETTES + "1/colours/"
 LEDS = "/api/v1/leds/"
 GREEN = {"red": 0, "green": 255, "blue": 0}
 
-# Parts of main.py which do not exist in or are not possible with the Unix version.
-MAIN_REPLACEMENTS = {
-    'getattr(os.uname(), "sysname")': '"esp32"',
+# Parts of app.py which do not exist in or are not possible with the Unix version.
+APP_REPLACEMENTS = {
     "micropython.alloc_emergency_exception_buf(100)": "pass",
 }
 
@@ -54,16 +55,17 @@ class Backend:
         (self.directory / "secure.py").write_text(
             'wlan = "ssid"\npassword = "password"\n' + secure
         )
-        source = (BACKEND / "main.py").read_text()
-        replacements = dict(MAIN_REPLACEMENTS)
+        source = (BACKEND / "app.py").read_text()
+        replacements = dict(APP_REPLACEMENTS)
         replacements["        80,\n"] = f"        {self.port},\n"
         for old, new in replacements.items():
             assert source.count(old) == 1, old
             source = source.replace(old, new)
-        (self.directory / "test_main.py").write_text(source)
+        (self.directory / "app.py").write_text(source)
+        shutil.copy(BACKEND / "main.py", self.directory)
         self.log_file = open(self.directory / "log", "w")
         self.process = micropython(
-            "test_main.py", directory, stdout=self.log_file, stderr=self.log_file
+            "main.py", directory, stdout=self.log_file, stderr=self.log_file
         )
         for _ in range(100):
             try:
@@ -133,6 +135,37 @@ class UnitChecks(unittest.TestCase):
             output, _ = process.communicate(timeout=120)
         self.assertEqual(process.returncode, 0, output)
         self.assertIn("CHECK", output)
+
+
+@unittest.skipUnless(ROMFS.exists(), "needs `make build`")
+class RomfsTest(unittest.TestCase):
+    SCRIPT = """
+import sys, vfs
+with open(sys.argv[1], "rb") as file:
+    vfs.mount(vfs.VfsRom(memoryview(file.read())), "/image")
+sys.path[:] = [sys.argv[2], ".frozen", "/image"]
+sys.modules["secure"] = object()
+import app
+from animations import breath, hourglass, particles, rainbow, snake
+from apiserver.handlers import colour_palettes_handler
+print(app.__file__, particles.__file__)
+"""
+
+    def test_program_is_loaded_from_the_romfs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            script = Path(directory) / "romfs.py"
+            script.write_text(self.SCRIPT)
+            result = subprocess.run(
+                [MICROPYTHON, str(script), str(ROMFS), str(TESTS / "stubs")],
+                cwd=directory,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                timeout=60,
+            )
+        self.assertEqual(
+            result.stdout.split(), ["/image/app.mpy", "/image/animations/particles.mpy"]
+        )
 
 
 class BackendTest(unittest.TestCase):

@@ -1,9 +1,9 @@
 name: backend
 on:
   push:
-    paths: ["led-firmware-backend*/**", "Makefile", ".github/workflows/backend.yml"]
+    paths: ["led-firmware-backend*/**", "Makefile", "remove_old_modules.py", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["led-firmware-backend*/**", "Makefile", ".github/workflows/backend.yml"]
+    paths: ["led-firmware-backend*/**", "Makefile", "remove_old_modules.py", ".github/workflows/backend.yml"]
 permissions:
   contents: read
 jobs:
@@ -12,4 +12,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: /home/linuxbrew/.linuxbrew/bin/brew install micropython
+      - run: make build
       - run: make test MICROPYTHON=/home/linuxbrew/.linuxbrew/bin/micropython

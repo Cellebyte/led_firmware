@@ -1,0 +1,20 @@
+name: firmware
+on:
+  push:
+    paths: ["micropython/**", "Makefile", ".github/workflows/firmware.yml"]
+  pull_request:
+    paths: ["micropython/**", "Makefile", ".github/workflows/firmware.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: make firmware
+      - uses: actions/upload-artifact@v7
+        with:
+          name: micropython-led-strip
+          path: build/LED_STRIP-*.bin
+          if-no-files-found: error
