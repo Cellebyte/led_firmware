@@ -219,6 +219,16 @@ def writes_of(leds, loops):
     return leds.pixels.writes - before
 
 
+def check_colours_survive_conversions():
+    for red in range(0, 256, 51):
+        for green in range(0, 256, 15):
+            for blue in range(0, 256, 15):
+                colour = RGB(red, green, blue)
+                for other in (colour.as_hls(), colour.as_hsv()):
+                    difference = other.as_rgb() - colour
+                    assert all(abs(x) <= 1 for x in difference.as_tuple()), (colour, other)
+
+
 def check_only_changes_are_written():
     for cls in (Normal, Off):
         leds, _ = setup(cls)
