@@ -31,7 +31,8 @@ class Response:
             raise ValueError(
                 VALUE_NOT_OF_TYPE(self.__class__.__name__, "headers", value, dict)
             )
-        self._headers = value
+        self._headers = {"Content-Type": "application/json"}
+        self._headers.update(value)
 
     @property
     def code(self) -> int:

@@ -5,12 +5,6 @@ from apiserver.response import Response
 
 
 class API:
-    headers = {
-        "Content-Type": "application/json",
-        "Access-Control-Allow-Headers": "Content-Type",
-        "Access-Control-Allow-Methods": "PUT,POST,DELETE",
-    }
-
     def __init__(self) -> None:
         self.handler = {}
 
@@ -20,10 +14,6 @@ class API:
 
     def router(self, request: Request) -> Response:
         response = None
-        if "Origin" in request.headers.keys():
-            self.headers.update(
-                {"Access-Control-Allow-Origin": request.headers["Origin"]}
-            )
         for path in self.handler.keys():
             if request.path.startswith(path):
                 response = self.handler[path].router(request)
@@ -38,9 +28,7 @@ class API:
                     "code": 501,
                 },
                 501,
-                headers=self.headers,
             )
-        response.headers.update(self.headers)
         return response
 
     def handle(self, request: Request) -> Response:

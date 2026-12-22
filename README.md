@@ -109,6 +109,8 @@ It does nothing directly with the LEDs except displaying the current state of ea
 Request bodies are limited to 512 bytes (`413`) and request headers to 2048 bytes (`431`).
 A request which is not completely received within 5 seconds is answered with `408`.
 
+The API does not send CORS headers. Serve it and the frontend from the same origin, e.g. behind a reverse proxy.
+
 ### RGB Object
 
 ```json
