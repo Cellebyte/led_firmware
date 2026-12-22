@@ -20,6 +20,10 @@ export enum Animation {
   Normal = "normal",
   Breath = "breath",
   Rainbow = "rainbow",
+  Hourglass = "hourglass",
+  Fireworks = "fireworks",
+  Dripdrop = "dripdrop",
+  Sparkler = "sparkler",
   Off = "off",
   Manual = "manual",
 }
@@ -36,7 +40,19 @@ export type PolyAnimation =
     } & BreathAnimation)
   | ({
       animation: "rainbow";
-    } & RainbowAnimation);
+    } & RainbowAnimation)
+  | ({
+      animation: "hourglass";
+    } & HourglassAnimation)
+  | ({
+      animation: "fireworks";
+    } & ParticleAnimation)
+  | ({
+      animation: "dripdrop";
+    } & ParticleAnimation)
+  | ({
+      animation: "sparkler";
+    } & ParticleAnimation);
 
 export interface RGB {
   /**
@@ -97,6 +113,48 @@ export interface RainbowAnimation {
    */
   period?: number;
 }
+
+export interface EffectAnimation {
+  animation?: Animation;
+  /** @minItems 1 */
+  colour_selectors?: number[];
+  /** @format int32 */
+  palette_selector?: number;
+  direction?: AnimationDirection;
+}
+
+/** Starts over when the animation is selected or its duration changes */
+export type HourglassAnimation = EffectAnimation & {
+  /**
+   * Seconds until the sand has run through
+   * @format int32
+   * @min 1
+   * @max 86400
+   */
+  duration?: number;
+  /**
+   * Seconds left
+   * @format int32
+   * @min 0
+   */
+  remaining?: number;
+};
+
+export type ParticleAnimation = EffectAnimation & {
+  /**
+   * @format int32
+   * @min 1
+   * @max 100
+   */
+  speed?: number;
+  /**
+   * Amount of particles
+   * @format int32
+   * @min 1
+   * @max 100
+   */
+  density?: number;
+};
 
 export type BreathAnimation = NormalAnimation & {
   /**

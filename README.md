@@ -107,6 +107,8 @@ firmware are added in `backend.ts`, operations missing there are answered with a
 
 It also runs the animations and shows the LED strip at the bottom of the page. `strip.ts` is a copy of
 `led-firmware-backend/animations`, so change both.
+The animations `hourglass`, `fireworks`, `dripdrop` and `sparkler` in `effects.ts` are not part of the firmware yet, a device
+rejects them.
 
 The API client `led-firmware-frontend/src/types/api.ts` is generated from `openapi.yaml`, so do not edit it.
 Starting or building the frontend updates it, `./gen_fetch_frontend_client.sh` does it separately. Commit the result.

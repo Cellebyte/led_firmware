@@ -57,15 +57,21 @@ function assertRange(name: string, value: unknown, min: number, max: number) {
 export function createMockBackend(
   palettes: Record<number, ColourPalette> = demoPalettes(),
   spec: Spec = readSpec(),
+  random: () => number = Math.random,
 ) {
   const operations = createContract(spec);
   const paletteIds = Object.keys(palettes).map(Number);
-  const colourOptions = () => ({ colour_selectors: [1], palette_selector: 1, change_colour: false });
+  const effectOptions = () => ({ colour_selectors: [1], palette_selector: 1 });
+  const colourOptions = () => ({ ...effectOptions(), change_colour: false });
   const options: Record<Animation, AnimationOptions> = {
     normal: colourOptions(),
     snake: { length: 30, steps: 1, direction: 'up', ...colourOptions() },
     breath: { dim_percentage: 0.01, ...colourOptions() },
     rainbow: { period: 5 },
+    hourglass: { duration: 300, direction: 'down', ...effectOptions() },
+    fireworks: { speed: 50, density: 50, direction: 'up', ...effectOptions() },
+    dripdrop: { speed: 50, density: 50, direction: 'down', ...effectOptions() },
+    sparkler: { speed: 50, density: 50, ...effectOptions() },
     off: {},
     manual: {},
   };
@@ -77,10 +83,11 @@ export function createMockBackend(
       return palettes[palette][selectors.at(index) ?? 0] ?? BLACK;
     },
   };
-  const strip = createStrip(LEDS, state);
+  const strip = createStrip(LEDS, state, random);
 
   function describe(name: Animation) {
-    return 'palette_selector' in options[name]
+    if (name === 'hourglass') return { ...options[name], remaining: strip.remaining() };
+    return 'change_colour' in options[name]
       ? { ...options[name], current_colour: state.getColour(name, 0) }
       : options[name];
   }
@@ -170,6 +177,7 @@ export function createMockBackend(
     'GET /animation/': () => ok({ animation: state.animation }),
     'PUT /animation/': ({ body }) => {
       state.animation = (body as AnimationObject).animation;
+      strip.start();
       return created({ animation: state.animation });
     },
     'GET /animation/{animation}': ({ params }) => ok(describe(params.animation as Animation)),
@@ -183,6 +191,7 @@ export function createMockBackend(
       changes.forEach(([key, value]) => limits[key]?.(value, name));
       const changed = Object.fromEntries(changes);
       Object.assign(options[name], changed);
+      if (changed.duration && state.animation === name) strip.start();
       if (changed.colour_selectors || changed.change_colour === false) strip.restartColours(name);
       return ok(describe(name));
     },
