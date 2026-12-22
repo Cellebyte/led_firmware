@@ -3,14 +3,13 @@
  *
  * Routes and types come from openapi.yaml, see contract.ts. The handlers only add the state and the
  * limits of the firmware which are not described there. Operations without a handler are answered
- * with an example.
+ * with an example. The LEDs are simulated in strip.ts.
  */
-import type {
-  AnimationObject, ColourPalette, RGB, Animation as AnimationEnum,
-} from '../src/types/api';
+import type { AnimationObject, ColourPalette, RGB } from '../src/types/api';
 import {
   createContract, readSpec, type Params, type Spec,
 } from './contract.ts';
+import { createStrip, type Animation, type AnimationOptions, type StripState } from './strip.ts';
 
 export const API_PREFIX = '/api/v1';
 
@@ -18,9 +17,6 @@ const LEDS = 432;
 const SLOTS = 7;
 const MAX_BODY_SIZE = 512;
 const BLACK: RGB = { red: 0, green: 0, blue: 0 };
-
-type Animation = `${AnimationEnum}`;
-type Options = Record<string, unknown>;
 
 export interface MockResponse {
   status: number;
@@ -65,7 +61,7 @@ export function createMockBackend(
   const operations = createContract(spec);
   const paletteIds = Object.keys(palettes).map(Number);
   const colourOptions = () => ({ colour_selectors: [1], palette_selector: 1, change_colour: false });
-  const options: Record<Animation, Options> = {
+  const options: Record<Animation, AnimationOptions> = {
     normal: colourOptions(),
     snake: { length: 30, steps: 1, direction: 'up', ...colourOptions() },
     breath: { dim_percentage: 0.01, ...colourOptions() },
@@ -73,17 +69,19 @@ export function createMockBackend(
     off: {},
     manual: {},
   };
-  let animation: Animation = 'off';
-  let leds: RGB[] = Array(LEDS).fill(BLACK);
+  const state: StripState = {
+    animation: 'normal',
+    options,
+    getColour(name, index) {
+      const { palette_selector: palette = 1, colour_selectors: selectors = [] } = options[name];
+      return palettes[palette][selectors.at(index) ?? 0] ?? BLACK;
+    },
+  };
+  const strip = createStrip(LEDS, state);
 
-  function currentColour(name: Animation): RGB {
-    const { palette_selector: palette, colour_selectors: selectors } = options[name];
-    return palettes[palette as number][(selectors as number[])[0]] ?? BLACK;
-  }
-
-  function describe(name: Animation): Options {
+  function describe(name: Animation) {
     return 'palette_selector' in options[name]
-      ? { ...options[name], current_colour: currentColour(name) }
+      ? { ...options[name], current_colour: state.getColour(name, 0) }
       : options[name];
   }
 
@@ -122,9 +120,9 @@ export function createMockBackend(
   }
 
   function enterManualAnimation() {
-    if (animation === 'manual') return;
-    animation = 'manual';
-    leds = Array(LEDS).fill(BLACK);
+    if (state.animation === 'manual') return;
+    state.animation = 'manual';
+    strip.fill(BLACK);
   }
 
   const handlers: Record<string, Handler> = {
@@ -157,36 +155,35 @@ export function createMockBackend(
     },
     'POST /leds/': ({ body }) => {
       enterManualAnimation();
-      leds = Array(LEDS).fill(body);
+      strip.fill(body as RGB);
       return created(body as RGB);
     },
-    'GET /leds/{led_id}/': ({ params }) => {
-      const led = getLed(params);
-      if (animation === 'normal') return ok(currentColour('normal'));
-      return ok(animation === 'manual' ? leds[led] : BLACK);
-    },
+    'GET /leds/{led_id}/': ({ params }) => ok(strip.get(getLed(params))),
     'POST /leds/{led_id}/': ({ params, body }) => {
       const led = getLed(params);
       enterManualAnimation();
-      leds[led] = body as RGB;
-      return created(leds[led]);
+      strip.set(led, body as RGB);
+      return created(body as RGB);
     },
     'GET /lens/': () => ok({ first: 0, last: LEDS - 1 }),
     'GET /gc/': () => ok({}),
-    'GET /animation/': () => ok({ animation }),
+    'GET /animation/': () => ok({ animation: state.animation }),
     'PUT /animation/': ({ body }) => {
-      animation = (body as AnimationObject).animation;
-      return created({ animation });
+      state.animation = (body as AnimationObject).animation;
+      return created({ animation: state.animation });
     },
     'GET /animation/{animation}': ({ params }) => ok(describe(params.animation as Animation)),
     'PUT /animation/{animation}': ({ params, body }) => {
       const name = params.animation as Animation;
-      const changes = Object.entries(body as Options).filter(([key, value]) => (
-        key in options[name] && JSON.stringify(value) !== JSON.stringify(options[name][key])
+      const current: Record<string, unknown> = { ...options[name] };
+      const changes = Object.entries(body as AnimationOptions).filter(([key, value]) => (
+        key in current && JSON.stringify(value) !== JSON.stringify(current[key])
       ));
       if (changes.length === 0) throw new RequestError('Nothing useful provided for update!');
       changes.forEach(([key, value]) => limits[key]?.(value, name));
-      Object.assign(options[name], Object.fromEntries(changes));
+      const changed = Object.fromEntries(changes);
+      Object.assign(options[name], changed);
+      if (changed.colour_selectors || changed.change_colour === false) strip.restartColours(name);
       return ok(describe(name));
     },
   };
@@ -220,6 +217,8 @@ export function createMockBackend(
   }
 
   return {
+    pixels: strip.pixels,
+    advance: strip.advance,
     /** Operations which are answered with an example. */
     examples: operations.map(({ id }) => id).filter(id => !(id in handlers)),
     handle(method: string, path: string, body = ''): MockResponse {
