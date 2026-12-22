@@ -14,6 +14,12 @@ class LEDDriver:
 
     LED_PIN = 27
     MAX_HUE = RGB.MAX
+    FRAME_MS = 20
+    # Animations continue from here instead of jumping after a longer pause.
+    MAX_TICKS = 5
+    # Unchanged LEDs are refreshed, as the strip may lose power on its own.
+    REFRESH_MS = 1000
+
     class ChannelMode:
         RGB = 0
         GRB = 1
@@ -27,6 +33,10 @@ class LEDDriver:
         self.debug = debug
         self.channel_mode = channel_mode
         self.animations = {}
+        self.last_write = time.ticks_ms()
+        self.watchdog = None
+        # Number of frames an animation has to advance in its loop().
+        self.ticks = 1
 
     @property
     def len_leds(self) -> int:
@@ -55,15 +65,35 @@ class LEDDriver:
         # Needed due to datasheet of WS2815
         self.pin.off()
         time.sleep_us(300)
+        self.last_write = time.ticks_ms()
+
+    def write_changes(self):
+        age = time.ticks_diff(time.ticks_ms(), self.last_write)
+        if self.pixels.changed or age >= self.REFRESH_MS:
+            self.write()
 
     async def start(self):
         count = 0
+        previous = time.ticks_ms()
         while True:
+            if self.watchdog is not None:
+                self.watchdog.feed()
             count += 1
             if count >= 60:
                 count = 0
+            previous = self.update_ticks(time.ticks_ms(), previous)
             await self.loop(count)
-            await uasyncio.sleep_ms(5)
+            elapsed = time.ticks_diff(time.ticks_ms(), previous)
+            await uasyncio.sleep_ms(max(5, self.FRAME_MS - elapsed))
+
+    def update_ticks(self, now: int, previous: int) -> int:
+        """Sets the frames due since previous, returns the time they are due until."""
+        ticks = time.ticks_diff(now, previous) // self.FRAME_MS
+        if ticks > self.MAX_TICKS:
+            self.ticks = self.MAX_TICKS
+            return now
+        self.ticks = ticks
+        return time.ticks_add(previous, ticks * self.FRAME_MS)
 
     def remap_color_channel(self, pixel: tuple[int, int, int]) -> tuple[int, int, int]:
         if self.channel_mode == self.ChannelMode.GRB:
@@ -87,7 +117,7 @@ class LEDDriver:
     async def loop(self, count):
         try:
             self.animations[self.animation].loop()
-            self.write()
+            self.write_changes()
         except KeyError:
             if count % 30 == 0:
                 print(
@@ -95,3 +125,7 @@ class LEDDriver:
                         self.animation.__class__.__name__, self.animation.value
                     )
                 )
+        except Exception as e:
+            # Keep the task alive, so another animation can still be selected.
+            if count % 30 == 0:
+                print("Animation failed: {}".format(repr(e)))

@@ -5,7 +5,6 @@ from apiserver.handlers.base_handler import BaseHandler
 from apiserver.handlers.colour_palette_handler import ColourPaletteHandler
 from apiserver.response import Response
 from driver.colour_palettes import ColourPalettes
-from errors import EXCEPTION_ERROR
 from webserver.http import Request
 
 
@@ -31,6 +30,10 @@ class ColourPalettesHandler(BaseHandler):
                 return Response(body={}, code=200, headers=self.headers)
         elif match := self.path_regex.match(request.path):
             palette = int(match.group(1))
+            if palette not in list(self.colour_palettes):
+                return Response.from_dict(
+                    {"error": "Palette unavailable!", "code": 404}, 404
+                )
             if match.group(2):
                 self.colour_palette_handler.colour_palette = self.colour_palettes[
                     palette

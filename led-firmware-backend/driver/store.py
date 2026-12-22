@@ -1,59 +1,64 @@
 import json
+import os
 from collections import OrderedDict
 from typing import Any
 
 import uasyncio
-from errors import MISSING_STATE_FILE
+from errors import CORRUPT_STATE_FILE, MISSING_STATE_FILE, STATE_NOT_STORED
 
 
 class Store:
     state_file = "state.json"
-    max_count = 240
+    temp_file = "state.json.tmp"
+    # Limits how often the flash is written.
+    interval_ms = 5000
 
     def __init__(self) -> None:
-        self.state = {}
-        try:
-            with open(self.state_file, "r") as file:
-                self.state = json.load(file)
-        except OSError as e:
-            print(MISSING_STATE_FILE.format(e))
+        self.state = self.load_state()
+        self.changed = False
 
-    async def load_state(self):
+    def load_state(self) -> dict:
         try:
             with open(self.state_file, "r") as file:
-                return json.loads(file.read())
+                return json.load(file)
         except OSError as e:
             print(MISSING_STATE_FILE.format(e))
+        except ValueError as e:
+            print(CORRUPT_STATE_FILE.format(e))
         return {}
 
     async def start(self):
-        count = 0
         while True:
-            count += 1
-            if count >= self.max_count:
-                count = 0
-            await self.loop(count)
-            await uasyncio.sleep_ms(100)
+            self.store_changes()
+            await uasyncio.sleep_ms(self.interval_ms)
 
     def save(self, key: str, objects: Any):
         if isinstance(objects, OrderedDict):
             objects = dict(objects)
-        self.state[key] = objects
+        if key not in self.state or self.state[key] != objects:
+            self.state[key] = objects
+            self.changed = True
 
     def delete(self, key: str) -> Any:
+        if key in self.state:
+            self.changed = True
         return self.state.pop(key, None)
 
     def load(self, key: str, default: Any) -> Any:
         return self.state.get(key, default)
 
     def store_state(self):
-        with open(self.state_file, "w") as file:
+        # Losing power while writing must not damage the current state file.
+        with open(self.temp_file, "w") as file:
             file.write(json.dumps(self.state))
+        os.rename(self.temp_file, self.state_file)
 
-    async def loop(self, count):
-        if count % self.max_count == 1:
-            if self.state != (await self.load_state()):
-                self.store_state()
-                print("State is Updated!")
-            else:
-                print("State is Current!")
+    def store_changes(self):
+        if not self.changed:
+            return
+        try:
+            self.store_state()
+            self.changed = False
+            print("State is Updated!")
+        except OSError as e:
+            print(STATE_NOT_STORED.format(e))

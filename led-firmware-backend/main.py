@@ -16,6 +16,7 @@ except ImportError:
 
 # import machine
 import micropython
+import secure
 import uasyncio
 
 from animations.manual import Manual
@@ -27,10 +28,11 @@ from apiserver.handlers.led_handler import LEDHandler
 from apiserver.handlers.len_handler import LenHandler
 from driver.led import LEDDriver
 from driver.store import Store
-from secure import password, wlan
 from webserver.http import HTTPServer
 
 # machine.freq(160000000)
+
+WATCHDOG_MS = 8000
 
 if __name__ == "__main__":
     micropython.alloc_emergency_exception_buf(100)
@@ -60,19 +62,29 @@ if __name__ == "__main__":
         led_driver.register_animation(Rainbow(store, led_driver))
         api.register_handler(ColourPalettesHandler(colour_palettes))
 
-    with HTTPServer(wlan, password, 80, handler=api) as http_server:
+    with HTTPServer(
+        secure.wlan,
+        secure.password,
+        80,
+        handler=api,
+        allowed_clients=getattr(secure, "allowed_clients", ()),
+    ) as http_server:
         led_driver.reset()
         led_driver.write()
 
         async def main(http_server: HTTPServer, led_driver: LEDDriver):
-            loop = uasyncio.get_event_loop()
-            server =  http_server.start()
-            loop.create_task(server)
-            loop.create_task(led_driver.start())
-            loop.create_task(store.start())
-            await server
+            if getattr(secure, "watchdog", False):
+                from machine import WDT
+
+                # Cannot be stopped anymore, not even by leaving the program.
+                print("watchdog enabled")
+                led_driver.watchdog = WDT(timeout=WATCHDOG_MS)
+            uasyncio.create_task(led_driver.start())
+            uasyncio.create_task(store.start())
+            uasyncio.create_task(http_server.keep_connected())
+            await http_server.start()
             while True:
-              await uasyncio.sleep_ms(10_000)
+                await uasyncio.sleep_ms(10_000)
 
         try:
             uasyncio.run(main(http_server, led_driver))

@@ -44,52 +44,57 @@ the Arduino Nano RP2040H.
 
 ## How-To Start
 
-The initial main file is the `boot.py`.
+The initial main file is the `main.py`.
 From there it is separated by api objects and handling
 the http server and the led driver as well as the store module.
+It needs a `secure.py` next to it, which is not part of the repository:
+
+```python
+wlan = "<ssid>"
+password = "<password>"
+
+# Optional: only these addresses may use the API, e.g. the reverse proxy.
+allowed_clients = ("192.168.1.10",)
+# Optional: restart the device if it hangs for 8 seconds.
+watchdog = True
+```
+
+`allowed_clients` compares the address of the direct client, so use the one of the proxy and not of the browser.
+Everyone else gets a `403`. It neither encrypts nor authenticates the requests.
+
+The `watchdog` cannot be stopped once it runs. Leaving the program with Ctrl-C restarts the device, so keep it off during development.
 
 ```tree
-.
-├── README.md
-├── apiserver
-│   ├── __init__.py
-│   ├── api.py
-│   ├── constants.py
-│   ├── objects
-│   │   ├── __init__.py
-│   │   ├── animation.py
-│   │   ├── hsl.py
-│   │   ├── response.py
-│   │   └── rgb.py
-│   └── util.py
-├── boot.py
-├── driver
-│   ├── __init__.py
-│   ├── animations
-│   │   ├── __init__.py
-│   │   ├── base.py
-│   │   ├── breath.py
-│   │   ├── manual.py
-│   │   ├── normal.py
-│   │   ├── off.py
-│   │   └── snake.py
-│   ├── constants.py
-│   ├── led.py
-│   ├── store.py
-│   └── util.py
-├── pymakr.conf
-├── secure.py
-└── webserver
-    ├── __init__.py
-    └── http.py
+led-firmware-backend
+├── main.py
+├── animations   # one module per animation
+├── apiserver    # routing and the handlers of the API
+├── driver       # LEDs, colour palettes and the persisted state
+├── errors
+├── objects      # RGB, HSV, HLS, Animation, Direction
+└── webserver    # HTTP server and WLAN connection
+```
+
+The animations advance in ticks of 20 milliseconds. A tick which could not be displayed in time is caught up.
+
+The LEDs start without waiting for the WLAN. The connection is established and restored in the background.
+
+## Tests
+
+The tests in `led-firmware-backend-tests` run the backend with the Unix version of MicroPython and stubs for the hardware.
+
+```bash
+brew install micropython
+make test # or MICROPYTHON=/path/to/micropython make test
 ```
 
 ## The Store Module
 
 `driver.store.Store` is handling all the state keeping between reboots.
 This keeps the colours and necessary data from the animations persisted onto the Microcontroller.
-It does that by reading every 240 ticks the json file and comparing it with the current state.
-If the state changed it dumps it back to disk. This is working as redisdump.
+If the state changed it dumps it to disk at most every 5 seconds. This is working as redisdump.
+The state is written to `state.json.tmp` first and then renamed, so losing power while writing keeps the previous state.
+A corrupt `state.json` is ignored and replaced with the defaults.
 
 ## The LEDDriver
 
@@ -102,6 +107,7 @@ also what animations are registered and available to the driver.
 
 This is an animation which runs a connected length of leds through the led strip.
 It stores the `steps` between each tick the `length` of the snake and the `colour`.
+The `length` and the `steps` have to be smaller than the number of LEDs. The `direction` is either `up` or `down`.
 
 ### breath
 
@@ -122,6 +128,11 @@ This mode is automatically activated when the `/leds/` and the `/leds/{unit}` en
 It does nothing directly with the LEDs except displaying the current state of each NeoPixel.
 
 ## API
+
+Request bodies are limited to 512 bytes (`413`) and request headers to 2048 bytes (`431`).
+A request which is not completely received within 5 seconds is answered with `408`.
+
+The API does not send CORS headers. Serve it and the frontend from the same origin, e.g. behind a reverse proxy.
 
 ### RGB Object
 
@@ -185,7 +196,7 @@ export ENDPOINT=127.0.2.1
 curl -X GET "$ENDPOINT/lens"
 {"first": 0, "last": 143}
 ```
-### :: [GET,POST] /animation/?
+### :: [GET,PUT] /animation/?
 
 ```bash
 export ENDPOINT=127.0.2.1
@@ -195,7 +206,7 @@ curl -X GET "$ENDPOINT/animation"
 
 ```bash
 export ENDPOINT=127.0.2.1
-curl -d '{"animation": "snake"}' -X POST "$ENDPOINT/animation"
+curl -d '{"animation": "snake"}' -X PUT "$ENDPOINT/animation"
 {"animation": "snake"}
 ```
 
