@@ -2,12 +2,13 @@ import { defineStore } from 'pinia';
 import {
   Animation, AnimationObject, Api, PolyAnimation,
 } from '@/types/api';
+import type { AnimationOptions } from '@/types/components';
 
 export const useAnimationsStore = defineStore('Animations', {
   state: () => ({
-    api: null as Api | null,
+    api: null as Api<unknown> | null,
     currentAnimation: null as Animation | null,
-    animationOptions: {} as { [animation in Animation]?: PolyAnimation },
+    animationOptions: {} as { [animation in Animation]?: AnimationOptions },
   }),
   getters: {
     getActiveAnimation: state => state.currentAnimation,
@@ -26,7 +27,7 @@ export const useAnimationsStore = defineStore('Animations', {
       if ([Animation.Breath, Animation.Normal, Animation.Rainbow, Animation.Snake].includes(animation)) {
         const response = await this.api.animation.animationDetail(animation);
         if (response.data && response.status === 200) {
-          this.animationOptions[animation] = response.data;
+          this.animationOptions[animation] = response.data as AnimationOptions;
         }
       } else {
         this.animationOptions[animation] = {};
@@ -39,11 +40,14 @@ export const useAnimationsStore = defineStore('Animations', {
         this.currentAnimation = response.data.animation;
       }
     },
-    async UPDATE_ANIMATION_OPTIONS(value: { animation: Animation, animationOptions: PolyAnimation }) {
+    async UPDATE_ANIMATION_OPTIONS(value: { animation: Animation, animationOptions: AnimationOptions }) {
       if (!this.api) return;
-      const response = await this.api.animation.animationUpdate(value.animation, value.animationOptions);
+      // openapi.yaml requires the name of the animation in the options, the device does not use it.
+      const response = await this.api.animation.animationUpdate(
+        value.animation, value.animationOptions as PolyAnimation,
+      );
       if (response.data && response.status === 200) {
-        this.animationOptions[value.animation] = response.data;
+        this.animationOptions[value.animation] = response.data as AnimationOptions;
       }
     },
   },

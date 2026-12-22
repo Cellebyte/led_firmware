@@ -42,7 +42,6 @@ import { useAnimationsStore } from '@/store/modules/Animations';
 import { useColourPalettesStore } from '@/store/modules/ColourPalettes';
 import { useStatusStore } from '@/store/modules/Status';
 import { Animation } from '@/types/api';
-import type { AnimationOptions } from '@/types/components';
 
 const animations = useAnimationsStore();
 const palettes = useColourPalettesStore();
@@ -51,7 +50,7 @@ const loading = ref(false);
 
 const current = computed(() => animations.currentAnimation);
 const usedPalette = computed(() => (
-  current.value ? (animations.animationOptions[current.value] as AnimationOptions)?.palette_selector : undefined
+  current.value ? animations.animationOptions[current.value]?.palette_selector : undefined
 ));
 
 async function load() {

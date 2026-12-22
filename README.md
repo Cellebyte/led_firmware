@@ -104,6 +104,9 @@ LED_DEVICE_URL=http://192.168.1.20
 
 The mock lives in `led-firmware-frontend/mock`. Its state is lost on restart.
 
+The API client `led-firmware-frontend/src/types/api.ts` is generated from `openapi.yaml`, so do not edit it.
+Starting or building the frontend updates it, `./gen_fetch_frontend_client.sh` does it separately. Commit the result.
+
 `npm run build` writes the website to `led-firmware-frontend/dist`. Serve it from the same origin as the API, e.g. with nginx:
 
 ```nginx

@@ -91,7 +91,7 @@ const message = ref<{ variant: 'success' | 'warning' | 'danger', text: string } 
 
 const directions = [AnimationDirection.Up, AnimationDirection.Down];
 
-const saved = computed(() => (animations.animationOptions[props.animation] ?? {}) as AnimationOptions);
+const saved = computed(() => animations.animationOptions[props.animation] ?? {});
 const paletteColours = computed<ColourPalette>(() => getColourPalettes.value[form.value?.palette_selector ?? 0] ?? {});
 // A selected colour stays listed after it was removed from the palette, so it can be deselected.
 const choices = computed(() => {

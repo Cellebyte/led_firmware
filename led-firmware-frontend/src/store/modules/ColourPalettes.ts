@@ -6,7 +6,7 @@ import { ColourPaletteDict } from '@/types/store';
 
 export const useColourPalettesStore = defineStore('ColourPalettes', {
   state: () => ({
-    api: null as Api | null,
+    api: null as Api<unknown> | null,
     activePalette: 1,
     availableSlots: 0,
     availablePalettes: [] as number[],
