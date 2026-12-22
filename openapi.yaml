@@ -531,6 +531,10 @@ components:
         - normal
         - breath
         - rainbow
+        - hourglass
+        - fireworks
+        - dripdrop
+        - sparkler
         - off
         - manual
     SnakeAnimation:
@@ -557,6 +561,8 @@ components:
         - $ref: "#/components/schemas/SnakeAnimation"
         - $ref: "#/components/schemas/BreathAnimation"
         - $ref: "#/components/schemas/RainbowAnimation"
+        - $ref: "#/components/schemas/HourglassAnimation"
+        - $ref: "#/components/schemas/ParticleAnimation"
       discriminator:
         propertyName: animation
         mapping:
@@ -564,6 +570,10 @@ components:
           snake: "#/components/schemas/SnakeAnimation"
           breath: "#/components/schemas/BreathAnimation"
           rainbow: "#/components/schemas/RainbowAnimation"
+          hourglass: "#/components/schemas/HourglassAnimation"
+          fireworks: "#/components/schemas/ParticleAnimation"
+          dripdrop: "#/components/schemas/ParticleAnimation"
+          sparkler: "#/components/schemas/ParticleAnimation"
 
     RainbowAnimation:
       type: object
@@ -572,6 +582,56 @@ components:
           type: integer
           format: int32
           minimum: 1
+    EffectAnimation:
+      type: object
+      properties:
+        animation:
+          $ref: "#/components/schemas/Animation"
+        colour_selectors:
+          type: array
+          minItems: 1
+          items:
+            type: integer
+            format: int32
+        palette_selector:
+          type: integer
+          format: int32
+        direction:
+          $ref: "#/components/schemas/AnimationDirection"
+    HourglassAnimation:
+      description: Starts over when the animation is selected or its duration changes
+      allOf:
+        - $ref: "#/components/schemas/EffectAnimation"
+        - type: object
+          properties:
+            duration:
+              type: integer
+              format: int32
+              minimum: 1
+              maximum: 86400
+              description: Seconds until the sand has run through
+            remaining:
+              type: integer
+              format: int32
+              minimum: 0
+              readOnly: true
+              description: Seconds left
+    ParticleAnimation:
+      allOf:
+        - $ref: "#/components/schemas/EffectAnimation"
+        - type: object
+          properties:
+            speed:
+              type: integer
+              format: int32
+              minimum: 1
+              maximum: 100
+            density:
+              type: integer
+              format: int32
+              minimum: 1
+              maximum: 100
+              description: Amount of particles
     BreathAnimation:
       allOf:
         - $ref: "#/components/schemas/NormalAnimation"

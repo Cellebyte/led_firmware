@@ -24,7 +24,7 @@ export const useAnimationsStore = defineStore('Animations', {
     },
     async FETCH_ANIMATION_OPTIONS(animation: Animation) {
       if (!this.api) return;
-      if ([Animation.Breath, Animation.Normal, Animation.Rainbow, Animation.Snake].includes(animation)) {
+      if (![Animation.Off, Animation.Manual].includes(animation)) {
         const response = await this.api.animation.animationDetail(animation);
         if (response.data && response.status === 200) {
           this.animationOptions[animation] = response.data as AnimationOptions;
