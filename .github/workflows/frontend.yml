@@ -1,0 +1,30 @@
+name: Frontend
+
+on:
+  push:
+    branches: [main]
+    paths: ["led-firmware-frontend/**", ".github/workflows/frontend.yml"]
+  pull_request:
+    paths: ["led-firmware-frontend/**", ".github/workflows/frontend.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: led-firmware-frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: led-firmware-frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm run test:unit
+      - run: npm run lint
+      - run: npm audit
