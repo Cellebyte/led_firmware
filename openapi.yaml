@@ -532,10 +532,7 @@ components:
         - breath
         - rainbow
         - hourglass
-        - fireworks
-        - dripdrop
-        - sparkler
-        - pinball
+        - particles
         - off
         - manual
     SnakeAnimation:
@@ -572,10 +569,7 @@ components:
           breath: "#/components/schemas/BreathAnimation"
           rainbow: "#/components/schemas/RainbowAnimation"
           hourglass: "#/components/schemas/HourglassAnimation"
-          fireworks: "#/components/schemas/ParticleAnimation"
-          dripdrop: "#/components/schemas/ParticleAnimation"
-          sparkler: "#/components/schemas/ParticleAnimation"
-          pinball: "#/components/schemas/ParticleAnimation"
+          particles: "#/components/schemas/ParticleAnimation"
 
     RainbowAnimation:
       type: object
@@ -618,11 +612,21 @@ components:
               minimum: 0
               readOnly: true
               description: Seconds left
+    ParticleEffect:
+      type: string
+      enum:
+        - fireworks
+        - dripdrop
+        - sparkler
+        - pinball
     ParticleAnimation:
+      description: The ground is at the first LED for the direction up and at the last one for down
       allOf:
         - $ref: "#/components/schemas/EffectAnimation"
         - type: object
           properties:
+            effect:
+              $ref: "#/components/schemas/ParticleEffect"
             speed:
               type: integer
               format: int32

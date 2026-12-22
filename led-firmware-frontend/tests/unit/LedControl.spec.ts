@@ -80,6 +80,24 @@ describe('LedControl', () => {
     expect(page.warnings).toEqual([]);
   });
 
+  it('switches the particle effect at once and keeps other changes', async () => {
+    page.mount();
+    await click('.animation:nth-child(6)');
+    const speed = await page.find<HTMLInputElement>('#speed');
+    speed.value = '80';
+    speed.dispatchEvent(new Event('input'));
+    await page.shows('Speed: 80 %');
+    expect(page.root.textContent).toContain('Ground');
+    await click('[aria-label=Effect] button:nth-child(3)');
+    await vi.waitFor(() => expect(page.root.querySelector('[aria-label=Effect] [aria-pressed=true]')!.textContent).toContain('Sparkler'));
+    expect(page.root.textContent).not.toContain('Ground');
+    page.root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await page.shows('Saved.');
+    expect(page.changes().map(({ body }) => body)).toEqual([
+      { animation: 'particles' }, { effect: 'sparkler' }, { speed: 80 },
+    ]);
+  });
+
   it('removes the selected colour and selects its neighbour', async () => {
     page.mount();
     await handles(3);

@@ -1,5 +1,5 @@
 /** Runs the animations of led-firmware-backend/animations and keeps the colours of the LEDs. */
-import type { Animation as AnimationEnum, RGB } from '../src/types/api';
+import type { Animation as AnimationEnum, ParticleEffect, RGB } from '../src/types/api';
 import { createEffects } from './effects.ts';
 
 export type Animation = `${AnimationEnum}`;
@@ -14,6 +14,7 @@ export interface AnimationOptions {
   dim_percentage?: number;
   period?: number;
   duration?: number;
+  effect?: `${ParticleEffect}`;
   speed?: number;
   density?: number;
 }
@@ -136,10 +137,7 @@ export function createStrip(amount: number, state: StripState, random: () => num
       case 'normal': fill(state.getColour('normal', 0)); break;
       case 'off': fill(BLACK); break;
       case 'hourglass':
-      case 'fireworks':
-      case 'dripdrop':
-      case 'sparkler':
-      case 'pinball': effects.draw(state.animation, (ticks * FRAME_MS) / 1000, now / 1000); break;
+      case 'particles': effects.draw(state.animation, (ticks * FRAME_MS) / 1000, now / 1000); break;
       default: // manual keeps the LEDs as they are
     }
   }

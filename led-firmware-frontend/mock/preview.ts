@@ -30,7 +30,9 @@ function draw() {
   context.clearRect(0, 0, width, height);
   for (let led = 0; led < amount; led += 1) {
     const [red, green, blue] = pixels.subarray(led * 3);
-    context.fillStyle = red + green + blue > 0 ? `rgb(${red}, ${green}, ${blue})` : '#2b2f33';
+    // Even a dim LED has to be brighter than the grey of one which is switched off.
+    const [r, g, b] = [red, green, blue].map(channel => 43 + channel * (212 / 255));
+    context.fillStyle = `rgb(${r}, ${g}, ${b})`;
     context.beginPath();
     context.arc(((led % columns) + 0.5) * size, (Math.floor(led / columns) + 0.5) * size, size * 0.4, 0, 2 * Math.PI);
     context.fill();

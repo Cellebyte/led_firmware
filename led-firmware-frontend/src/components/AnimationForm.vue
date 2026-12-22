@@ -58,7 +58,7 @@
       <b-form-group v-if="form.steps !== undefined" label="LEDs moved per tick" label-for="steps" class="mb-3">
         <b-form-input id="steps" v-model.number="form.steps" type="number" min="1" step="1" required />
       </b-form-group>
-      <b-form-group v-if="form.direction !== undefined" label="Direction of travel" label-for="direction" class="mb-3">
+      <b-form-group v-if="directions.length > 0" :label="directionLabel" label-for="direction" class="mb-3">
         <b-form-select id="direction" v-model="form.direction" :options="directions" required />
       </b-form-group>
       <b-form-group
@@ -89,7 +89,9 @@ import {
 } from 'bootstrap-vue-next';
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Animation, AnimationDirection, type ColourPalette } from '@/types/api';
+import {
+  Animation, AnimationDirection, ParticleEffect, type ColourPalette,
+} from '@/types/api';
 import type { AnimationOptions } from '@/types/components';
 import ColourSwatch from '@/components/ColourSwatch.vue';
 import { useAnimationsStore } from '@/store/modules/Animations';
@@ -109,8 +111,6 @@ const form = ref<AnimationOptions | null>(null);
 const saving = ref(false);
 const message = ref<{ variant: 'success' | 'warning' | 'danger', text: string } | null>(null);
 
-const directions = [AnimationDirection.Up, AnimationDirection.Down];
-
 const saved = computed(() => animations.animationOptions[props.animation] ?? {});
 const paletteColours = computed<ColourPalette>(() => getColourPalettes.value[form.value?.palette_selector ?? 0] ?? {});
 // A selected colour stays listed after it was removed from the palette, so it can be deselected.
@@ -129,9 +129,20 @@ const seconds = computed({
   set: (value) => { if (form.value) form.value.duration = minutes.value * 60 + Number(value); },
 });
 
+const directionLabel = computed(() => (saved.value.effect ? 'Ground' : 'Direction of travel'));
+const directions = computed(() => {
+  if (form.value?.direction === undefined || saved.value.effect === ParticleEffect.Sparkler) return [];
+  if (!saved.value.effect) return [AnimationDirection.Up, AnimationDirection.Down];
+  return [
+    { value: AnimationDirection.Up, text: 'at the first LED' },
+    { value: AnimationDirection.Down, text: 'at the last LED' },
+  ];
+});
+
 const isEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-const readOnly = ['current_colour', 'remaining'];
+// The effect is changed by its own buttons.
+const readOnly = ['current_colour', 'effect', 'remaining'];
 // The firmware rejects updates which do not change anything, so only the changes are sent.
 const changes = computed(() => Object.fromEntries(
   Object.entries(form.value ?? {}).filter(([key, value]) => !readOnly.includes(key) && !isEqual(value, saved.value[key as keyof AnimationOptions])),

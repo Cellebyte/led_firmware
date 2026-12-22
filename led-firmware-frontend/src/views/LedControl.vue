@@ -25,6 +25,7 @@
           <p v-else-if="current === Animation.Manual">The LEDs are set individually through the API.</p>
           <template v-else>
             <hourglass-countdown v-if="current === Animation.Hourglass" />
+            <particle-effects v-if="current === Animation.Particles" />
             <animation-form :animation="current" />
           </template>
         </section>
@@ -42,6 +43,7 @@ import AnimationForm from '@/components/AnimationForm.vue';
 import AnimationSelector from '@/components/AnimationSelector.vue';
 import HourglassCountdown from '@/components/HourglassCountdown.vue';
 import PaletteEditor from '@/components/PaletteEditor.vue';
+import ParticleEffects from '@/components/ParticleEffects.vue';
 import { useAnimationsStore } from '@/store/modules/Animations';
 import { useColourPalettesStore } from '@/store/modules/ColourPalettes';
 import { useStatusStore } from '@/store/modules/Status';

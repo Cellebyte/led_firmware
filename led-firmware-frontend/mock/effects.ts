@@ -7,7 +7,7 @@
 import type { RGB } from '../src/types/api';
 import type { StripState } from './strip.ts';
 
-export type Effect = 'hourglass' | 'fireworks' | 'dripdrop' | 'sparkler' | 'pinball';
+export type Effect = 'hourglass' | 'particles';
 
 export const MAX_PARTICLES = 30;
 const BLINK_SECONDS = 5;
@@ -45,9 +45,9 @@ export function createEffects(pixels: Uint8Array, state: StripState, random: () 
 
   const between = (low: number, high: number) => low + random() * (high - low);
 
-  function pickColour(effect: Effect): RGB {
-    const { colour_selectors: selectors = [] } = state.options[effect];
-    return state.getColour(effect, Math.floor(random() * selectors.length));
+  function pickColour(): RGB {
+    const { colour_selectors: selectors = [] } = state.options.particles;
+    return state.getColour('particles', Math.floor(random() * selectors.length));
   }
 
   /** Adds light to one LED. */
@@ -93,7 +93,7 @@ export function createEffects(pixels: Uint8Array, state: StripState, random: () 
   }
 
   function fireworks(seconds: number) {
-    const { speed = 50, density = 50 } = state.options.fireworks;
+    const { speed = 50, density = 50 } = state.options.particles;
     moveParticles(seconds);
 
     const rocket = particles.find(({ kind }) => kind === 'rocket');
@@ -121,7 +121,7 @@ export function createEffects(pixels: Uint8Array, state: StripState, random: () 
         const flight = 4 - 3 * (speed / 100);
         const gravity = (-2 * height) / flight ** 2;
         emit({
-          kind: 'rocket', position: 0, velocity: -gravity * flight, gravity, brightness: 0.6, tail: 6, colour: pickColour('fireworks'),
+          kind: 'rocket', position: 0, velocity: -gravity * flight, gravity, brightness: 0.6, tail: 6, colour: pickColour(),
         });
       }
     }
@@ -129,7 +129,7 @@ export function createEffects(pixels: Uint8Array, state: StripState, random: () 
   }
 
   function dripdrop(seconds: number) {
-    const { speed = 50, density = 50 } = state.options.dripdrop;
+    const { speed = 50, density = 50 } = state.options.particles;
     const gravity = (-2 * top) / (3 - 2.3 * (speed / 100)) ** 2;
     moveParticles(seconds);
 
@@ -144,21 +144,21 @@ export function createEffects(pixels: Uint8Array, state: StripState, random: () 
     }
 
     // The next drop grows at the top until it is heavy enough to fall.
-    dropColour ??= pickColour('dripdrop');
+    dropColour ??= pickColour();
     charge += seconds / (3 - 2.7 * (density / 100));
     if (charge >= 1) {
       emit({
         kind: 'drop', position: top, velocity: 0, gravity, brightness: 1, tail: 4, colour: dropColour,
       });
       charge = 0;
-      dropColour = pickColour('dripdrop');
+      dropColour = pickColour();
     }
     light(top, dropColour, charge ** 2);
     drawParticles();
   }
 
   function sparkler(seconds: number) {
-    const { speed = 50, density = 50 } = state.options.sparkler;
+    const { speed = 50, density = 50 } = state.options.particles;
     moveParticles(seconds);
 
     emitter += emitterDirection * amount * (0.05 + 0.6 * (speed / 100)) * seconds;
@@ -175,10 +175,10 @@ export function createEffects(pixels: Uint8Array, state: StripState, random: () 
         drag: 2,
         brightness: 1,
         fade: 1 / between(0.3, 0.8),
-        colour: pickColour('sparkler'),
+        colour: pickColour(),
       });
     }
-    lightBetween(emitter, pickColour('sparkler'), between(0.6, 1));
+    lightBetween(emitter, pickColour(), between(0.6, 1));
     drawParticles();
   }
 
@@ -195,7 +195,7 @@ export function createEffects(pixels: Uint8Array, state: StripState, random: () 
   }
 
   function pinball(seconds: number) {
-    const { speed = 50, density = 50 } = state.options.pinball;
+    const { speed = 50, density = 50 } = state.options.particles;
     const gravity = (-2 * top) / (3 - 2.3 * (speed / 100)) ** 2;
     // Fast balls pass each other within a frame, so their order has to be known before they move.
     particles.sort((a, b) => a.position - b.position);
@@ -220,7 +220,7 @@ export function createEffects(pixels: Uint8Array, state: StripState, random: () 
     if (pause <= 0 && balls.length < 1 + Math.round(density * 0.09)) {
       pause = 2 - 1.5 * (density / 100);
       emit({
-        kind: 'ball', position: 0, velocity: Math.sqrt(-2 * gravity * top * between(0.6, 1.3)), gravity, brightness: 1, tail: BALL_SIZE - 1, colour: pickColour('pinball'),
+        kind: 'ball', position: 0, velocity: Math.sqrt(-2 * gravity * top * between(0.6, 1.3)), gravity, brightness: 1, tail: BALL_SIZE - 1, colour: pickColour(),
       });
     }
     drawParticles();
@@ -276,15 +276,18 @@ export function createEffects(pixels: Uint8Array, state: StripState, random: () 
     /** Draws the next frame, both times are in seconds. */
     draw(effect: Effect, seconds: number, now: number) {
       time = now;
-      const { direction } = state.options[effect];
-      mirrored = direction === (effect === 'fireworks' || effect === 'pinball' ? 'down' : 'up');
       pixels.fill(0);
-      switch (effect) {
-        case 'fireworks': fireworks(seconds); break;
+      if (effect === 'hourglass') {
+        mirrored = state.options.hourglass.direction === 'up';
+        hourglass();
+        return;
+      }
+      mirrored = state.options.particles.direction === 'down';
+      switch (state.options.particles.effect) {
         case 'dripdrop': dripdrop(seconds); break;
         case 'sparkler': sparkler(seconds); break;
         case 'pinball': pinball(seconds); break;
-        default: hourglass();
+        default: fireworks(seconds);
       }
     },
   };

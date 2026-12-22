@@ -36,10 +36,7 @@ const choices: { value: Animation, name: string, on?: string, off?: string, icon
   { value: Animation.Breath, name: 'Breath', on: breathOn, off: breathOff },
   { value: Animation.Rainbow, name: 'Rainbow', on: rainbowOn, off: rainbowOff },
   { value: Animation.Hourglass, name: 'Hourglass', icon: 'hourglass-half' },
-  { value: Animation.Fireworks, name: 'Fireworks', icon: 'burst' },
-  { value: Animation.Dripdrop, name: 'DripDrop', icon: 'droplet' },
-  { value: Animation.Sparkler, name: 'Sparkler', icon: 'wand-magic-sparkles' },
-  { value: Animation.Pinball, name: 'Pinball', icon: 'bowling-ball' },
+  { value: Animation.Particles, name: 'Particles', icon: 'burst' },
   { value: Animation.Off, name: 'Off', icon: 'power-off' },
 ];
 </script>
@@ -47,9 +44,9 @@ const choices: { value: Animation, name: string, on?: string, off?: string, icon
 <style scoped>
 .animations {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.5rem;
-  max-width: 36rem;
+  max-width: 44rem;
   margin: 0 auto;
 }
 
@@ -92,14 +89,9 @@ img, .icon {
   padding: 6px;
 }
 
-@media (max-width: 374px) {
+@media (max-width: 575px) {
   .animations {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.25rem;
-  }
-
-  .animation {
-    font-size: 0.75rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 </style>
