@@ -1,3 +1,4 @@
 #!/usr/bin/env bash
+set -e
 
-led-firmware-frontend/node_modules/.bin/openapi -i openapi.yaml -o led-firmware-frontend/src/client
+npm --prefix "$(dirname "$0")/led-firmware-frontend" run generate:api

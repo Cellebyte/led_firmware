@@ -1,216 +1,164 @@
 <template>
   <div>
-    <b-form
-      @submit="onSubmit"
-      @reset="onReset"
-      v-if="show"
-    >
-      <b-form-group
-        id="input-group-6"
-        label-for="input-6"
-        v-show="!rainbow"
-        :description="animation + ' colour pallete.'"
-      >
-        <colour-box v-for="colour in getColours" :key="colour" :colour="colour"/>
-        <b-form-select
-          id="input-6"
-          v-model="form.paletteSelector"
-          :options="getAvailablePalettes"
-          required
-        ></b-form-select>
+    <b-alert :model-value="message !== null" :variant="message?.variant">{{ message?.text }}</b-alert>
+    <b-form v-if="form" @submit.prevent="onSubmit" @reset.prevent="onReset">
+      <template v-if="form.palette_selector !== undefined">
+        <b-form-group label="Colour palette" label-for="palette" class="mb-3">
+          <b-form-select
+            id="palette"
+            v-model="form.palette_selector"
+            :options="getAvailablePalettes"
+            required
+            @update:model-value="onPaletteChange"
+          />
+        </b-form-group>
+        <b-form-group :label="singleColour ? 'Colour' : 'Colours'" class="mb-3">
+          <b-form-radio-group v-if="singleColour" v-model="selectedColour" name="colour">
+            <b-form-radio v-for="{ slot, colour } in choices" :key="slot" :value="slot" :aria-label="`Colour ${slot}`">
+              <colour-box :colour="colour" />
+            </b-form-radio>
+          </b-form-radio-group>
+          <b-form-checkbox-group v-else v-model="form.colour_selectors" name="colours">
+            <b-form-checkbox v-for="{ slot, colour } in choices" :key="slot" :value="slot" :aria-label="`Colour ${slot}`">
+              <colour-box :colour="colour" />
+            </b-form-checkbox>
+          </b-form-checkbox-group>
+        </b-form-group>
+      </template>
+      <b-form-group v-if="form.period !== undefined" label="Period in seconds" label-for="period" class="mb-3">
+        <b-form-input id="period" v-model.number="form.period" type="number" min="1" step="1" required />
+      </b-form-group>
+      <b-form-group v-if="form.length !== undefined" label="Length in LEDs" label-for="length" class="mb-3">
+        <b-form-input id="length" v-model.number="form.length" type="number" min="1" step="1" required />
+      </b-form-group>
+      <b-form-group v-if="form.steps !== undefined" label="LEDs moved per tick" label-for="steps" class="mb-3">
+        <b-form-input id="steps" v-model.number="form.steps" type="number" min="1" step="1" required />
+      </b-form-group>
+      <b-form-group v-if="form.direction !== undefined" label="Direction of travel" label-for="direction" class="mb-3">
+        <b-form-select id="direction" v-model="form.direction" :options="directions" required />
       </b-form-group>
       <b-form-group
-        id="input-group-7"
-        v-show="rainbow"
-        label-for="input-7"
-        :description="'The ' + animation + ' period'"
-        >
-        <b-form-input
-          id="input-7"
-          v-model="form.period"
-          type="number"
-          :placeholder="'Enter ' + animation + ' period.'"
-          required
-        ></b-form-input>
-      </b-form-group>
-      <b-form-group
-        id="input-group-1"
-        v-show="snake"
-        label-for="input-1"
-        :description="'The ' + animation + ' length'"
+        v-if="form.dim_percentage !== undefined"
+        label="Brightness change per tick"
+        label-for="dim-percentage"
+        class="mb-3"
       >
         <b-form-input
-          id="input-1"
-          v-model="form.length"
+          id="dim-percentage"
+          v-model.number="form.dim_percentage"
           type="number"
-          :placeholder="'Enter ' + animation + ' length.'"
-          required
-        ></b-form-input>
-      </b-form-group>
-      <b-form-group
-        id="input-group-5"
-        v-show="breath"
-        label-for="input-5"
-        :description="'The ' + animation + ' dim_percentage'"
-      >
-        <b-form-input
-          id="input-5"
-          v-model="form.dimPercentage"
-          type="number"
-          min="0.005"
+          min="0.001"
           max="1"
-          step="0.005"
-          :placeholder="'Enter ' + animation + ' dim_percentage.'"
+          step="0.001"
           required
-        ></b-form-input>
+        />
       </b-form-group>
-      <b-form-group
-        id="input-group-2"
-        v-show="snake"
-        label-for="input-2"
-        :description="'The ' + animation + ' step count'"
-      >
-        <b-form-input
-          id="input-2"
-          v-model="form.steps"
-          type="number"
-          :placeholder="'Enter the ' + animation + ' step count.'"
-          required
-        ></b-form-input>
-      </b-form-group>
-
-      <b-form-group
-        id="input-group-3"
-        label-for="input-3"
-        :description="animation + ' direction of travel'"
-        v-show="snake"
-      >
-        <b-form-select
-          id="input-3"
-          v-model="form.direction"
-          :options="directions"
-          required
-        ></b-form-select>
-      </b-form-group>
-
-      <b-form-group
-        id="input-group-4"
-        :description="'change ' + animation +' colour?'"
-        v-show="!rainbow"
-        v-slot="{ ariaDescribedby }"
-      >
-        <b-form-checkbox-group
-          v-model="form.changeColour"
-          id="checkboxes-4"
-          :aria-describedby="ariaDescribedby"
-        >
-          <b-form-checkbox size="lg" value="true"></b-form-checkbox>
-        </b-form-checkbox-group>
-      </b-form-group>
-
-      <b-button
-        type="submit"
-        variant="primary"
-      >Submit</b-button>
-      <b-button
-        type="reset"
-        variant="danger"
-      >Reset</b-button>
+      <b-form-checkbox v-if="form.change_colour !== undefined" v-model="form.change_colour" class="mb-3 text-start">
+        Cycle through the colours
+      </b-form-checkbox>
+      <b-button type="submit" variant="primary" class="me-2" :disabled="!canSave">Save</b-button>
+      <b-button type="reset" variant="danger" :disabled="!hasChanges">Reset</b-button>
     </b-form>
-    <b-card
-      class="mt-3"
-      header="Form Data Result"
-    >
-      <pre class="m-0">{{ form }}</pre>
-    </b-card>
   </div>
 </template>
 
-<script lang="ts">
+<script setup lang="ts">
 import {
-  Component, Prop, Vue, Emit,
-} from 'vue-property-decorator';
-import { namespace } from 'vuex-class';
-import { Animation, AnimationDirection, RGB } from '@/types/api';
-import { AnimationFormData, PaletteFormOption } from '@/types/components';
+  BAlert, BButton, BForm, BFormCheckbox, BFormCheckboxGroup, BFormGroup, BFormInput, BFormRadio,
+  BFormRadioGroup, BFormSelect,
+} from 'bootstrap-vue-next';
+import { computed, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import { Animation, AnimationDirection, type ColourPalette } from '@/types/api';
+import type { AnimationOptions } from '@/types/components';
 import ColourBox from '@/components/ColourBox.vue';
-import { ColourPaletteDict } from '@/types/store';
+import { useAnimationsStore } from '@/store/modules/Animations';
+import { useColourPalettesStore } from '@/store/modules/ColourPalettes';
+import { describeError, useStatusStore } from '@/store/modules/Status';
 
-const colourPalettes = namespace('ColourPalettes');
+const props = withDefaults(defineProps<{ animation?: Animation }>(), {
+  animation: Animation.Normal,
+});
 
-@Component({
-  name: 'animation-form',
-  components: {
-    ColourBox,
+const animations = useAnimationsStore();
+const palettes = useColourPalettesStore();
+const status = useStatusStore();
+const { getAvailablePalettes, getColourPalettes } = storeToRefs(palettes);
+
+const form = ref<AnimationOptions | null>(null);
+const saving = ref(false);
+const message = ref<{ variant: 'success' | 'warning' | 'danger', text: string } | null>(null);
+
+const directions = [AnimationDirection.Up, AnimationDirection.Down];
+
+const saved = computed(() => animations.animationOptions[props.animation] ?? {});
+const paletteColours = computed<ColourPalette>(() => getColourPalettes.value[form.value?.palette_selector ?? 0] ?? {});
+// A selected colour stays listed after it was removed from the palette, so it can be deselected.
+const choices = computed(() => {
+  const slots = new Set([...Object.keys(paletteColours.value).map(Number), ...(form.value?.colour_selectors ?? [])]);
+  return [...slots].sort((a, b) => a - b).map(slot => ({ slot, colour: paletteColours.value[slot] }));
+});
+const singleColour = computed(() => props.animation === Animation.Normal);
+const selectedColour = computed({
+  get: () => form.value?.colour_selectors?.[0],
+  set: (slot) => {
+    if (form.value && slot !== undefined) form.value.colour_selectors = [slot];
   },
-})
-export default class AnimationForm extends Vue {
-  @Prop({ default: Animation.Normal }) readonly animation!: string;
+});
 
-  private show: boolean = true;
+const isEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-  private form: AnimationFormData = {
-    length: 30,
-    steps: 1,
-    dimPercentage: 0.0,
-    paletteSelector: 0,
-    selectedColours: [],
-    direction: AnimationDirection.Up,
-    changeColour: [],
-  } as AnimationFormData
+// The firmware rejects updates which do not change anything, so only the changes are sent.
+const changes = computed(() => Object.fromEntries(
+  Object.entries(form.value ?? {}).filter(([key, value]) => !isEqual(value, saved.value[key as keyof AnimationOptions])),
+) as AnimationOptions);
+const hasChanges = computed(() => Object.keys(changes.value).length > 0);
+const canSave = computed(() => hasChanges.value && !saving.value && form.value?.colour_selectors?.length !== 0);
 
-  @colourPalettes.Getter
-  public getAvailablePalettes!: Array<number>;
+function resetForm() {
+  form.value = JSON.parse(JSON.stringify(saved.value));
+}
 
-  @colourPalettes.Getter
-  public getColourPalettes!: ColourPaletteDict;
+async function load(animation: Animation) {
+  form.value = null;
+  message.value = null;
+  const loaded = await status.run(() => animations.FETCH_ANIMATION_OPTIONS(animation));
+  if (loaded && animation === props.animation) resetForm();
+}
 
-  public getColours(): RGB[] {
-    if (this.form.paletteSelector !== 0) {
-      const data = Object.values(this.getColourPalettes[this.form.paletteSelector]);
-      alert(JSON.stringify(data));
-      return data;
-    }
-    return [];
-  }
+function onPaletteChange() {
+  if (!form.value) return;
+  const slots = Object.keys(paletteColours.value).map(Number);
+  const available = (form.value.colour_selectors ?? []).filter(slot => slots.includes(slot));
+  form.value.colour_selectors = available.length > 0 ? available : slots.slice(0, 1);
+}
 
-  // created() {
-  // this.fetchPalettes().then(() => {
-  //   this.fetchPalette({ paletteID: this.getActivePalette }).then(() => {
-  //     console.log('Init done');
-  //   });
-  // });
-  // },
-  // eslint-disable-next-line class-methods-use-this
-  public get directions() {
-    return [AnimationDirection.Up, AnimationDirection.Down];
-  }
-
-  public get snake() {
-    return this.animation === Animation.Snake;
-  }
-
-  public get breath() {
-    return this.animation === Animation.Breath;
-  }
-
-  public get rainbow() {
-    return this.animation === Animation.Rainbow;
-  }
-
-  public onSubmit(event: any) {
-    event.preventDefault();
-    alert(JSON.stringify(this.form));
-  }
-
-  public onReset(event: any) {
-    event.preventDefault();
-    // Reset our form values
-    // Trick to reset/clear native browser form validation state
-    this.show = false;
-    this.$nextTick(() => {
-      this.show = true;
-    });
+async function onSubmit() {
+  const { animation } = props;
+  const sent = changes.value;
+  saving.value = true;
+  message.value = null;
+  try {
+    await animations.UPDATE_ANIMATION_OPTIONS({ animation, animationOptions: sent });
+    if (animation !== props.animation) return;
+    const ignored = Object.entries(sent)
+      .filter(([key, value]) => !isEqual(value, saved.value[key as keyof AnimationOptions]))
+      .map(([key]) => key);
+    resetForm();
+    message.value = ignored.length > 0
+      ? { variant: 'warning', text: `The device did not apply: ${ignored.join(', ')}` }
+      : { variant: 'success', text: 'Saved.' };
+  } catch (error) {
+    if (animation === props.animation) message.value = { variant: 'danger', text: describeError(error) };
+  } finally {
+    saving.value = false;
   }
 }
+
+function onReset() {
+  message.value = null;
+  resetForm();
+}
+
+watch(() => props.animation, load, { immediate: true });
 </script>
