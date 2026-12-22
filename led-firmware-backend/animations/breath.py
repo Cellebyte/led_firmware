@@ -88,7 +88,7 @@ class Breath(animations.normal.Normal):
         if self.direction.value == "down":
             if self.value is None:
                 self.value = colour.value
-            self.value = self.value - self.dim_percentage
+            self.value = self.value - self.dim_percentage * self.leds.ticks
             if self.value <= 0.0:
                 colour.value = 0.0
                 self.value = None
@@ -100,7 +100,7 @@ class Breath(animations.normal.Normal):
         elif self.direction.value == "up":
             if self.value is None:
                 self.value = 0.0
-            self.value = self.value + self.dim_percentage
+            self.value = self.value + self.dim_percentage * self.leds.ticks
             if self.value >= colour.value:
                 self.value = None
                 self.direction.value = "down"

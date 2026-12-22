@@ -97,7 +97,7 @@ class Snake(animations.normal.Normal):
         step = 1 if self.direction.value == "up" else -1
         length = self.length
         colour = self.colour.normalize()
-        for _ in range(min(self.steps, leds)):
+        for _ in range(min(self.steps * self.leds.ticks, leds)):
             position = self.position + step
             if not 0 <= position < leds:
                 position %= leds

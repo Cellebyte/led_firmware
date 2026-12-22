@@ -65,6 +65,8 @@ led-firmware-backend
 └── webserver    # HTTP server and WLAN connection
 ```
 
+The animations advance in ticks of 20 milliseconds. A tick which could not be displayed in time is caught up.
+
 The LEDs start without waiting for the WLAN. The connection is established and restored in the background.
 
 ## The Store Module

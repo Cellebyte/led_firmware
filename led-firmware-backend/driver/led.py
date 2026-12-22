@@ -14,6 +14,9 @@ class LEDDriver:
 
     LED_PIN = 27
     MAX_HUE = RGB.MAX
+    FRAME_MS = 20
+    # Animations continue from here instead of jumping after a longer pause.
+    MAX_TICKS = 5
     # Unchanged LEDs are refreshed, as the strip may lose power on its own.
     REFRESH_MS = 1000
 
@@ -31,6 +34,8 @@ class LEDDriver:
         self.channel_mode = channel_mode
         self.animations = {}
         self.last_write = time.ticks_ms()
+        # Number of frames an animation has to advance in its loop().
+        self.ticks = 1
 
     @property
     def len_leds(self) -> int:
@@ -68,12 +73,24 @@ class LEDDriver:
 
     async def start(self):
         count = 0
+        previous = time.ticks_ms()
         while True:
             count += 1
             if count >= 60:
                 count = 0
+            previous = self.update_ticks(time.ticks_ms(), previous)
             await self.loop(count)
-            await uasyncio.sleep_ms(5)
+            elapsed = time.ticks_diff(time.ticks_ms(), previous)
+            await uasyncio.sleep_ms(max(5, self.FRAME_MS - elapsed))
+
+    def update_ticks(self, now: int, previous: int) -> int:
+        """Sets the frames due since previous, returns the time they are due until."""
+        ticks = time.ticks_diff(now, previous) // self.FRAME_MS
+        if ticks > self.MAX_TICKS:
+            self.ticks = self.MAX_TICKS
+            return now
+        self.ticks = ticks
+        return time.ticks_add(previous, ticks * self.FRAME_MS)
 
     def remap_color_channel(self, pixel: tuple[int, int, int]) -> tuple[int, int, int]:
         if self.channel_mode == self.ChannelMode.GRB:
