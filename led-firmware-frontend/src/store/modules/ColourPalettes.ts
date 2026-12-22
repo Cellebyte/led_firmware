@@ -1,169 +1,79 @@
-import Vue from 'vue';
-import { ColourPalette, ColourPalettes as APIColourPalettes, RGB } from '@/types/api';
-import { ColourPaletteDict } from '@/types/store';
-import iro from '@jaames/iro';
+import { defineStore } from 'pinia';
 import {
-  VuexModule, Module, Mutation, Action,
-} from 'vuex-module-decorators';
+  Api, ColourPalette, ColourPalettes as APIColourPalettes, RGB,
+} from '@/types/api';
+import { ColourPaletteDict } from '@/types/store';
 
-@Module({ namespaced: true })
-class ColourPalettes extends VuexModule {
-    private activePalette: number = 1;
-
-    private availableSlots: number = 0;
-
-    private availablePalettes: Array<number> = [];
-
-    private availablePalettesAmount: number = 0
-
-    private colourPalettes: ColourPaletteDict = {}
-
-    public get getActivePalette(): number {
-      return this.activePalette;
-    }
-
-    public get getAvailableSlots(): number {
-      return this.availableSlots;
-    }
-
-    public get getAvailablePalettes(): Array<number> {
-      return this.availablePalettes;
-    }
-
-    public get getAvailablePalettesAmount(): number {
-      return this.availablePalettesAmount;
-    }
-
-    public get getColourPalettes() : ColourPaletteDict {
-      return this.colourPalettes;
-    }
-
-    public get colours() : Array<string> {
-      return Object.values(
-        this.getColourPalettes[this.activePalette],
-      ).map(colour => new iro.Color(`rgb(${colour.red},${colour.green},${colour.blue})`).hexString);
-    }
-
-    public get colourIndices(): Array<string> {
-      return Object.keys(
-        this.getColourPalettes[this.activePalette],
-      );
-    }
-
-    @Mutation
-    SET_PALETTES(colourPalettes: APIColourPalettes): void {
-      this.availableSlots = colourPalettes.slots;
-      this.availablePalettes = colourPalettes.colour_palettes;
-      this.availablePalettesAmount = colourPalettes.amount;
-      colourPalettes.colour_palettes.forEach((colourPalette) => {
-        Vue.set(this.colourPalettes, colourPalette, {} as ColourPalette);
-      });
-    }
-
-    @Mutation
-    SET_ACTIVE_PALETTE(id: number) {
-      this.activePalette = id;
-    }
-
-    @Mutation
-    SET_PALETTE(value: {id: number, colourPalette: ColourPalette}) {
-      this.colourPalettes[value.id] = value.colourPalette;
-    }
-
-    @Mutation
-    SET_PALETTE_COLOUR(value: { id: number, colourID: number, colour: RGB}) {
-      this.colourPalettes[value.id][value.colourID] = value.colour;
-    }
-
-    @Mutation
-    DEL_PALETTE_COLOUR(value: {id: number, colourID: number}) {
-      this.colourPalettes[value.id][value.colourID] = {} as RGB;
-    }
-
-    @Mutation
-    DEL_PALETTE(id: number) {
-      this.colourPalettes[id] = {} as ColourPalette;
-    }
-
-    @Action({ rawError: true })
-    public async FETCH_PALETTES() {
-      const response = await this.context.rootState.api.palettes.getPalettes();
+export const useColourPalettesStore = defineStore('ColourPalettes', {
+  state: () => ({
+    api: null as Api<unknown> | null,
+    activePalette: 1,
+    availableSlots: 0,
+    availablePalettes: [] as number[],
+    availablePalettesAmount: 0,
+    colourPalettes: {} as ColourPaletteDict,
+  }),
+  getters: {
+    getActivePalette: state => state.activePalette,
+    getAvailableSlots: state => state.availableSlots,
+    getAvailablePalettes: state => state.availablePalettes,
+    getAvailablePalettesAmount: state => state.availablePalettesAmount,
+    getColourPalettes: state => state.colourPalettes,
+  },
+  actions: {
+    async FETCH_PALETTES() {
+      if (!this.api) return;
+      const response = await this.api.palettes.getPalettes();
       if (response.data && response.status === 200) {
-        this.context.commit('SET_PALETTES', response.data);
+        const palettes = response.data as APIColourPalettes;
+        this.availableSlots = palettes.slots;
+        this.availablePalettes = palettes.colour_palettes;
+        this.availablePalettesAmount = palettes.amount;
+        if (!palettes.colour_palettes.includes(this.activePalette)) {
+          this.activePalette = palettes.colour_palettes[0] ?? 1;
+        }
       }
-    }
-
-    @Action({ rawError: true })
-    public async FETCH_PALETTE(paletteID: number) {
-      console.log(paletteID);
-      const response = await this.context.rootState.api.palettes.getPalette(paletteID);
+    },
+    async FETCH_PALETTE_COLOURS(paletteID: number) {
+      if (!this.api) return;
+      const response = await this.api.palettes.getPalette(paletteID);
       if (response.data && response.status === 200) {
-        console.log(response.data);
-        this.context.commit('SET_PALETTE', { id: paletteID, colourPalette: response.data });
-        this.context.commit('SET_ACTIVE_PALETTE', paletteID);
-        this.availablePalettes.forEach((colourPalette) => {
-          if (colourPalette !== paletteID
-            && this.availablePalettes[colourPalette]) {
-            this.context.commit('DEL_PALETTE', colourPalette);
-          }
-        });
+        this.colourPalettes[paletteID] = response.data;
       }
-    }
-
-    @Action({ rawError: true })
-    public async POST_PALETTE_COLOUR(
-      value: {
-      paletteID: number, colourID: number, formData: RGB},
-    ) {
-      console.log(value.colourID);
-      const response = await this.context.rootState.api.palettes.postColour(
-        value.paletteID, value.colourID, value.formData,
-      );
+    },
+    // One request at a time, as the device only handles a few connections at once.
+    async FETCH_ALL_PALETTES() {
+      await this.FETCH_PALETTES();
+      for (const id of this.availablePalettes) {
+        await this.FETCH_PALETTE_COLOURS(id);
+      }
+    },
+    async POST_PALETTE_COLOUR(value: { paletteID: number, colourID: number, formData: RGB }) {
+      if (!this.api) return;
+      const response = await this.api.palettes.postColour(value.paletteID, value.colourID, value.formData);
       if (response.status === 201 && response.data) {
-        this.context.commit('SET_PALETTE_COLOUR', { id: value.paletteID, colourID: value.colourID, colour: response.data });
+        if (!this.colourPalettes[value.paletteID]) this.colourPalettes[value.paletteID] = {} as ColourPalette;
+        this.colourPalettes[value.paletteID][value.colourID] = response.data;
       }
-    }
-
-    @Action({ rawError: true })
-    public async ADD_PALETTE_COLOUR(
-      value: {
-      paletteID: number, formData: RGB},
-    ) {
-      const response = await this.context.rootState.api.palettes.postColours(
-        value.paletteID, value.formData,
-      );
+    },
+    // Returns the slot the colour was stored in.
+    async ADD_PALETTE_COLOUR(value: { paletteID: number, formData: RGB }): Promise<number | null> {
+      if (!this.api) return null;
+      const response = await this.api.palettes.postColours(value.paletteID, value.formData);
       if (response.status === 201 && response.data) {
-        this.context.commit('SET_PALETTE_COLOUR', {
-          id: value.paletteID,
-          colourID: Object.keys(response.data)[0],
-          colour: Object.values(response.data)[0],
-        });
+        const colourID = Number(Object.keys(response.data)[0]);
+        if (!this.colourPalettes[value.paletteID]) this.colourPalettes[value.paletteID] = {} as ColourPalette;
+        this.colourPalettes[value.paletteID][colourID] = Object.values(response.data)[0] as RGB;
+        return colourID;
       }
-    }
-
-    @Action({ rawError: true })
-    public async DELETE_PALETTE_COLOUR(
-      value: {
-      paletteID: number, colourID: number},
-    ) {
-      const response = await this.context.rootState.api.palettes.deleteColour(
-        value.paletteID, value.colourID,
-      );
+      return null;
+    },
+    async DELETE_PALETTE_COLOUR(value: { paletteID: number, colourID: number }) {
+      if (!this.api) return;
+      const response = await this.api.palettes.deleteColour(value.paletteID, value.colourID);
       if (response.status === 200) {
-        this.context.commit('DEL_PALETTE_COLOUR', { id: value.paletteID, colourID: value.colourID });
+        delete this.colourPalettes[value.paletteID][value.colourID];
       }
-    }
-
-    @Action({ rawError: true })
-    public async DELETE_PALETTE(
-      paletteID: number,
-    ) {
-      const response = await this.context.rootState.api.palettes.deleteColours(
-        paletteID,
-      );
-      if (response.status === 200) {
-        this.context.commit('DELETE_PALETTE', paletteID);
-      }
-    }
-}
-export default ColourPalettes;
+    },
+  },
+});

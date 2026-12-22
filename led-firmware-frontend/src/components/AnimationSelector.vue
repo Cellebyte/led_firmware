@@ -1,172 +1,99 @@
 <template>
-  <b-button-group>
-    <b-button
-      v-b-tooltip.hover.top
-      title="Switch to Normal."
-      style="normal"
-      size="md"
-      v-on:click="changeToNormal"
+  <div class="animations" role="group" aria-label="Animation">
+    <button
+      v-for="{ value, name, on, off } in choices"
+      :key="value"
+      type="button"
+      class="animation"
+      :class="{ active: value === animation }"
+      :aria-pressed="value === animation"
+      @click="emit('select', value)"
     >
-      <b-img
-        v-show="normal"
-        width="42px"
-        :src="require('@/assets/Normal_on_small.png')"
-      />
-      <b-img
-        v-show="!normal"
-        width="42px"
-        :src="require('@/assets/Normal_off_small.png')"
-      />
-    </b-button>
-    <b-button
-      v-b-tooltip.hover.top
-      title="Switch to the Snake."
-      size="lg"
-      style="snake"
-      v-on:click="changeToSnake"
-    >
-      <b-img
-        v-show="snake"
-        width="42px"
-        :src="require('@/assets/Snake_on_small.png')"
-      />
-      <b-img
-        v-show="!snake"
-        width="42px"
-        :src="require('@/assets/Snake_off_small.png')"
-      />
-    </b-button>
-    <b-button
-      v-b-tooltip.hover.top
-      title="Switch to the Breath."
-      size="lg"
-      style="breath"
-      v-on:click="changeToBreath"
-    >
-      <b-img
-        v-show="breath"
-        width="42px"
-        :src="require('@/assets/Breath_on_small.png')"
-      />
-      <b-img
-        v-show="!breath"
-        width="42px"
-        :src="require('@/assets/Breath_off_small.png')"
-      />
-    </b-button>
-    <b-button
-      v-b-tooltip.hover.top
-      title="Switch to the Rainbow."
-      size="lg"
-      style="rainbow"
-      v-on:click="changeToRainbow"
-    >
-      <b-img
-        v-show="rainbow"
-        width="42px"
-        :src="require('@/assets/Rainbow_on_small.png')"
-      />
-      <b-img
-        v-show="!rainbow"
-        width="42px"
-        :src="require('@/assets/Rainbow_off_small.png')"
-      />
-    </b-button>
-    <b-button
-      v-if="enableOffButton"
-      v-b-tooltip.hover.top
-      title="Switch Lights Off."
-      size="lg"
-      style="off"
-      v-on:click="changeToOff"
-    >
-      <span
-        v-show="off"
-        class="off"
-        style="padding: 0.75rem 0.5rem 0.75rem 0.5rem;"
-      >Off</span>
-      <span
-        v-show="!off"
-        style="padding: 0.75rem 0.5rem 0.75rem 0.5rem;"
-      >Off</span>
-    </b-button>
-  </b-button-group>
+      <img v-if="on" :src="value === animation ? on : off" alt="" />
+      <fai v-else icon="power-off" class="power" />
+      <span>{{ name }}</span>
+    </button>
+  </div>
 </template>
-<script lang="ts">
-import {
-  Component, Prop, Vue, Emit,
-} from 'vue-property-decorator';
+
+<script setup lang="ts">
 import { Animation } from '@/types/api';
+import normalOn from '@/assets/Normal_on_small.png';
+import normalOff from '@/assets/Normal_off_small.png';
+import snakeOn from '@/assets/Snake_on_small.png';
+import snakeOff from '@/assets/Snake_off_small.png';
+import breathOn from '@/assets/Breath_on_small.png';
+import breathOff from '@/assets/Breath_off_small.png';
+import rainbowOn from '@/assets/Rainbow_on_small.png';
+import rainbowOff from '@/assets/Rainbow_off_small.png';
 
+defineProps<{ animation: Animation | null }>();
+const emit = defineEmits<{ select: [animation: Animation] }>();
 
-@Component({
-  name: 'animation-selector',
-})
-export default class AnimationSelector extends Vue {
-  @Prop({ default: true }) readonly enableOffButton!: boolean;
-
-  @Prop({ default: Animation.Normal }) readonly animation!: Animation;
-
-  private privateAnimation: Animation = Animation.Off;
-
-  created(): void {
-    this.privateAnimation = this.animation;
-  }
-
-
-  public get normal(): boolean {
-    return this.privateAnimation === Animation.Normal;
-  }
-
-  public get snake(): boolean {
-    return this.privateAnimation === Animation.Snake;
-  }
-
-  public get breath(): boolean {
-    return this.privateAnimation === Animation.Breath;
-  }
-
-  public get rainbow(): boolean {
-    return this.privateAnimation === Animation.Rainbow;
-  }
-
-  public get off(): boolean {
-    return this.privateAnimation === Animation.Off;
-  }
-
-  @Emit('animationUpdate')
-  public changeTo(animation: Animation): Animation {
-    this.privateAnimation = animation;
-    return animation;
-  }
-
-  public changeToNormal() {
-    this.changeTo(Animation.Normal);
-  }
-
-  public changeToBreath() {
-    this.changeTo(Animation.Breath);
-  }
-
-  public changeToRainbow() {
-    this.changeTo(Animation.Rainbow);
-  }
-
-  public changeToSnake() {
-    this.changeTo(Animation.Snake);
-  }
-
-  public changeToOff() {
-    this.changeTo(Animation.Off);
-  }
-}
+const choices: { value: Animation, name: string, on?: string, off?: string }[] = [
+  { value: Animation.Normal, name: 'Normal', on: normalOn, off: normalOff },
+  { value: Animation.Snake, name: 'Snake', on: snakeOn, off: snakeOff },
+  { value: Animation.Breath, name: 'Breath', on: breathOn, off: breathOff },
+  { value: Animation.Rainbow, name: 'Rainbow', on: rainbowOn, off: rainbowOff },
+  { value: Animation.Off, name: 'Off' },
+];
 </script>
 
 <style scoped>
-.off {
-  border: 1px solid #000000;
-  border-radius: 10px;
-  background-color: #000000;
-  color: #ffffff;
+.animations {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.animation {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.125rem;
+  font-size: 0.875rem;
+  color: inherit;
+  background: #ffffff;
+  border: 2px solid #dee2e6;
+  border-radius: 0.75rem;
+}
+
+.animation:hover {
+  border-color: #adb5bd;
+}
+
+.animation.active {
+  font-weight: bold;
+  background: #fff1eb;
+  border-color: var(--bs-primary);
+}
+
+.animation:focus-visible {
+  outline: 3px solid #2c3e50;
+  outline-offset: 2px;
+}
+
+img, .power {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.power {
+  box-sizing: border-box;
+  padding: 6px;
+}
+
+@media (max-width: 374px) {
+  .animations {
+    gap: 0.25rem;
+  }
+
+  .animation {
+    font-size: 0.75rem;
+  }
 }
 </style>
