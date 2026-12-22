@@ -67,6 +67,7 @@ if __name__ == "__main__":
         secure.password,
         80,
         handler=api,
+        allowed_clients=getattr(secure, "allowed_clients", ()),
     ) as http_server:
         led_driver.reset()
         led_driver.write()

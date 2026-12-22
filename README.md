@@ -53,9 +53,14 @@ It needs a `secure.py` next to it, which is not part of the repository:
 wlan = "<ssid>"
 password = "<password>"
 
+# Optional: only these addresses may use the API, e.g. the reverse proxy.
+allowed_clients = ("192.168.1.10",)
 # Optional: restart the device if it hangs for 8 seconds.
 watchdog = True
 ```
+
+`allowed_clients` compares the address of the direct client, so use the one of the proxy and not of the browser.
+Everyone else gets a `403`. It neither encrypts nor authenticates the requests.
 
 The `watchdog` cannot be stopped once it runs. Leaving the program with Ctrl-C restarts the device, so keep it off during development.
 

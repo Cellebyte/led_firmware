@@ -43,12 +43,16 @@ class HTTPServer:
         "^(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE)\s(.*?)\sHTTP\/1\.1$"
     )
 
-    def __init__(self, essid, password, port, handler):
+    def __init__(self, essid, password, port, handler, allowed_clients=()):
         self.essid = essid
         self.wlan: Optional[network.WLAN] = None
         self.password = password
         self.port = port
         self.handler = handler
+        if isinstance(allowed_clients, str):
+            allowed_clients = (allowed_clients,)
+        # Addresses which may use the API, everyone if it is empty.
+        self.allowed_clients = allowed_clients
 
     def start(self):
         return uasyncio.start_server(
@@ -151,6 +155,13 @@ class HTTPServer:
             raise RequestError("Malformed request", 400)
         return request
 
+    def check_client(self, writer):
+        if self.allowed_clients:
+            address = writer.get_extra_info("peername")[0]
+            if address not in self.allowed_clients:
+                print("rejected client", address)
+                raise RequestError("Forbidden", 403)
+
     async def discard_input(self, reader):
         # Closing a socket with unread data resets the connection, so the client
         # may never see the error response.
@@ -165,6 +176,7 @@ class HTTPServer:
         rejected = False
         try:
             try:
+                self.check_client(writer)
                 request = await uasyncio.wait_for_ms(
                     self.read_request(reader), self.request_timeout_ms
                 )
