@@ -4,3 +4,4 @@ secure.py
 __pycache__
 /build/
 /.venv/
+*.bin
