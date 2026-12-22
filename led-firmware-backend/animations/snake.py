@@ -23,8 +23,7 @@ class Snake(animations.normal.Normal):
         colour_palettes: driver.colour_palettes.ColourPalettes,
     ):
         super().__init__(store, leds, colour_palettes)
-        self.position = 0
-        self.end_position = self.leds.len_leds
+        self.position = -1
 
     def validate_led_count(self, value: int, hint: str):
         if not 1 <= value < self.leds.len_leds:
@@ -94,26 +93,19 @@ class Snake(animations.normal.Normal):
         )
 
     def loop(self):
-        if self.direction.value == "up":
-            if self.change_colour and self.position == 0:
-                self._colour_selector_index = self._colour_selector_index + 1
-            if not self._colour_selector_index < len(self.colour_selectors):
-                self._colour_selector_index = 0
-                return
-            if self.position <= self.length:
-                self.leds.set(self.colour.normalize(), self.position)
-            elif self.position > self.length and self.position < self.leds.len_leds:
-                self.end_position = 0
-                self.leds.set(COLOURS.BLACK, self.position - self.length)
-                self.leds.set(self.colour.normalize(), self.position)
-            elif self.position >= self.leds.len_leds:
-                self.end_position = self.position - self.length
-                self.position = -1
-            if self.end_position < self.leds.len_leds:
-                self.leds.set(COLOURS.BLACK, self.end_position)
-                self.end_position += self.steps
-            self.position += self.steps
-        elif self.direction.value == "down":
-            raise NotImplementedError(
-                "This direction {} is not implemented for Snake".format(self.direction)
-            )
+        leds = self.leds.len_leds
+        step = 1 if self.direction.value == "up" else -1
+        length = self.length
+        colour = self.colour.normalize()
+        for _ in range(min(self.steps, leds)):
+            position = self.position + step
+            if not 0 <= position < leds:
+                position %= leds
+                if self.change_colour:
+                    self._colour_selector_index = (
+                        self._colour_selector_index + 1
+                    ) % len(self.colour_selectors)
+                    colour = self.colour.normalize()
+            self.position = position
+            self.leds.set(COLOURS.BLACK, (position - step * length) % leds)
+            self.leds.set(colour, position)

@@ -86,6 +86,7 @@ also what animations are registered and available to the driver.
 
 This is an animation which runs a connected length of leds through the led strip.
 It stores the `steps` between each tick the `length` of the snake and the `colour`.
+The `length` and the `steps` have to be smaller than the number of LEDs. The `direction` is either `up` or `down`.
 
 ### breath
 
