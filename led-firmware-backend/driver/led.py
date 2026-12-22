@@ -95,3 +95,7 @@ class LEDDriver:
                         self.animation.__class__.__name__, self.animation.value
                     )
                 )
+        except Exception as e:
+            # Keep the task alive, so another animation can still be selected.
+            if count % 30 == 0:
+                print("Animation failed: {}".format(repr(e)))
