@@ -12,7 +12,7 @@ from driver.store import Store
 
 class LEDDriver:
 
-    LED_PIN = 27
+    LED_PIN = 19
     MAX_HUE = RGB.MAX
     FRAME_MS = 20
     # Animations continue from here instead of jumping after a longer pause.
