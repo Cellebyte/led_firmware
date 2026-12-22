@@ -1,5 +1,5 @@
 from collections import OrderedDict
-from errors import PUT_NOT_USEFUL, VALUE_NOT_OF_TYPE
+from errors import VALUE_NOT_OF_TYPE, VALUE_TOO_SMALL
 from objects.animation import Animation
 from animations import monotonic_ms, MS_PER_SECOND
 from colorwheel import colorwheel
@@ -24,17 +24,17 @@ class Rainbow(animations.base.BaseAnimation):
             raise ValueError(
                 VALUE_NOT_OF_TYPE(self.__class__.__name__, "period", value, int)
             )
+        if value < 1:
+            raise ValueError(
+                VALUE_TOO_SMALL(self.__class__.__name__, "period", value, 1)
+            )
         self.store.save(self.get_key("period"), value)
 
-    def update(self, data: dict):
+    def apply(self, data: dict) -> bool:
         if "period" in data.keys() and data["period"] != self.period:
-            self.found_key = True
             self.period = data["period"]
-        if not self.found_key:
-            self.found_key = False
-            raise ValueError(PUT_NOT_USEFUL)
-
-        return self
+            return True
+        return False
 
     def as_dict(self):
         return OrderedDict(

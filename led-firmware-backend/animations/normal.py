@@ -2,7 +2,7 @@ from collections import OrderedDict
 import driver.colour_palettes
 import driver.led
 import driver.store
-from errors import PUT_NOT_USEFUL, VALUE_NOT_OF_TYPE, VALUE_NOT_IN_RANGE
+from errors import VALUE_NOT_OF_TYPE, VALUE_NOT_IN_RANGE
 from objects.animation import Animation
 from objects.rgb import COLOURS, RGB
 
@@ -23,7 +23,6 @@ class Normal(animations.base.BaseAnimation):
     ):
         super().__init__(store, leds)
         self.colour_palettes: driver.colour_palettes.ColourPalettes = colour_palettes
-        self.found_key: bool = False
 
     @property
     def colour(self) -> RGB:
@@ -56,7 +55,7 @@ class Normal(animations.base.BaseAnimation):
     @colour_selectors.setter
     def colour_selectors(self, value: list[int]):
         if isinstance(value, list):
-            if not len(value) <= self.colour_selectors_max_len:
+            if not 1 <= len(value) <= self.colour_selectors_max_len:
                 raise ValueError(
                     VALUE_NOT_IN_RANGE(
                         self.__class__.__name__,
@@ -69,6 +68,8 @@ class Normal(animations.base.BaseAnimation):
             for item in value:
                 self.colour_palettes[self.palette_selector].validate_key(item)
             self.store.save(self.get_key("colour_selectors"), list(value))
+            # The previous index may not exist in a shorter list.
+            self._colour_selector_index = 0
         else:
             raise ValueError(
                 VALUE_NOT_OF_TYPE(
@@ -92,30 +93,27 @@ class Normal(animations.base.BaseAnimation):
             self._colour_selector_index = 0
         self.store.save(self.get_key("change_colour"), value)
 
-    def update(self, data: dict):
+    def apply(self, data: dict) -> bool:
+        changed = False
         if (
             "colour_selectors" in data.keys()
             and data["colour_selectors"] != self.colour_selectors
         ):
-            self.found_key = True
             self.colour_selectors = data["colour_selectors"]
+            changed = True
         if (
             "palette_selector" in data.keys()
             and int(data["palette_selector"]) != self.palette_selector
         ):
-            self.found_key = True
             self.palette_selector = int(data["palette_selector"])
+            changed = True
 
         if "change_colour" in data.keys() and bool(
             data["change_colour"] != self.change_colour
         ):
-            self.found_key = True
             self.change_colour = bool(data["change_colour"])
-        if not self.found_key:
-            self.found_key = False
-            raise ValueError(PUT_NOT_USEFUL)
-
-        return self
+            changed = True
+        return changed
 
     def as_dict(self):
         return OrderedDict(

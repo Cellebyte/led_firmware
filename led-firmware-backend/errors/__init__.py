@@ -27,6 +27,10 @@ def VALUE_NOT_IN_RANGE(cls: str, prefix: str, value, min: int, max: int):
     return "{} {} `{}` not in {} - {}".format(cls, prefix, value, min, max)
 
 
+def VALUE_TOO_SMALL(cls: str, prefix: str, value, min: int):
+    return "{} {} `{}` must be at least {}".format(cls, prefix, value, min)
+
+
 def VALUE_NOT_IN_LIST(cls: str, prefix: str, value, allowed_values: list):
     return "{} {} `{}` not in [{}]".format(
         cls, prefix, value, ", ".join(allowed_values)

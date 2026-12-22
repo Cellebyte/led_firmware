@@ -541,9 +541,13 @@ components:
             length:
               type: integer
               format: int32
+              minimum: 1
+              description: Has to be smaller than the number of LEDs
             steps:
               type: integer
               format: int32
+              minimum: 1
+              description: Has to be smaller than the number of LEDs
             direction:
               $ref: "#/components/schemas/AnimationDirection"
 
@@ -567,6 +571,7 @@ components:
         period:
           type: integer
           format: int32
+          minimum: 1
     BreathAnimation:
       allOf:
         - $ref: "#/components/schemas/NormalAnimation"
@@ -582,6 +587,7 @@ components:
           $ref: "#/components/schemas/Animation"
         colour_selectors:
           type: array
+          minItems: 1
           items:
             type: integer
             format: int32
