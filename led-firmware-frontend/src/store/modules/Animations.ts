@@ -1,89 +1,50 @@
-import { Animation, AnimationObject, PolyAnimation } from '@/types/api';
+import { defineStore } from 'pinia';
 import {
-  Action, Module, Mutation, VuexModule,
-} from 'vuex-module-decorators';
+  Animation, AnimationObject, Api, PolyAnimation,
+} from '@/types/api';
 
-@Module({ namespaced: true })
-class Animations extends VuexModule {
-    public currentAnimation: Animation | null = null;
-
-    public animationOptions: {
-      [animation in Animation]: PolyAnimation} = {} as {
-        [animation in Animation]: PolyAnimation }
-
-    get getActiveAnimation() : Animation | null {
-      return this.currentAnimation;
-    }
-
-    get getAnimationOptions(): {[animation in Animation]: PolyAnimation} {
-      return this.animationOptions;
-    }
-
-    get getActiveAnimationOptions(): PolyAnimation {
-      if (this.currentAnimation) {
-        return this.animationOptions[this.currentAnimation];
-      } return {};
-    }
-
-    @Mutation
-    SET_ACTIVE_ANIMATION(animation: Animation) {
-      this.currentAnimation = animation;
-    }
-
-    @Mutation
-    SET_ANIMATION_OPTIONS(value: {animation: Animation, animationOptions: PolyAnimation}) {
-      this.animationOptions[value.animation] = value.animationOptions;
-    }
-
-    @Action({ rawError: true })
+export const useAnimationsStore = defineStore('Animations', {
+  state: () => ({
+    api: null as Api | null,
+    currentAnimation: null as Animation | null,
+    animationOptions: {} as { [animation in Animation]?: PolyAnimation },
+  }),
+  getters: {
+    getActiveAnimation: state => state.currentAnimation,
+    getAnimationOptions: state => state.animationOptions,
+  },
+  actions: {
     async FETCH_ANIMATION() {
-      const response = await this.context.rootState.api.animation.getAnimation();
+      if (!this.api) return;
+      const response = await this.api.animation.getAnimation();
       if (response.data && response.status === 200) {
-        this.context.commit('SET_ACTIVE_ANIMATION', response.data.animation);
+        this.currentAnimation = response.data.animation;
       }
-    }
-
-    @Action({ rawError: true })
-    async FETCH_ANIMATION_OPTIONS() {
-      if (this.context.getters.getActiveAnimation && [
-        Animation.Breath, Animation.Normal, Animation.Rainbow, Animation.Snake,
-      ].includes(this.context.getters.getActiveAnimation)) {
-        const response = await this.context.rootState.api.animation.animationDetail(
-          this.context.getters.getActiveAnimation,
-        );
+    },
+    async FETCH_ANIMATION_OPTIONS(animation: Animation) {
+      if (!this.api) return;
+      if ([Animation.Breath, Animation.Normal, Animation.Rainbow, Animation.Snake].includes(animation)) {
+        const response = await this.api.animation.animationDetail(animation);
         if (response.data && response.status === 200) {
-          this.context.commit('SET_ANIMATION_OPTIONS', { animation: this.context.getters.getActiveAnimation, animationOptions: response.data });
+          this.animationOptions[animation] = response.data;
         }
       } else {
-        this.context.commit('SET_ANIMATION_OPTIONS', { animation: this.context.getters.getActiveAnimation, animationOptions: {} as PolyAnimation });
+        this.animationOptions[animation] = {};
       }
-    }
-
-    @Action({ rawError: true })
-    async CHANGE_ANIMATION(
-      animation: Animation,
-    ) {
-      const response = await this.context.rootState.api.animation.putAnimation(
-        { animation } as AnimationObject,
-      );
+    },
+    async CHANGE_ANIMATION(animation: Animation) {
+      if (!this.api) return;
+      const response = await this.api.animation.putAnimation({ animation } as AnimationObject);
       if (response.data && response.status === 201) {
-        this.context.commit('SET_ACTIVE_ANIMATION', response.data.animation);
-        this.context.dispatch('FETCH_ANIMATION_OPTIONS');
+        this.currentAnimation = response.data.animation;
       }
-    }
-
-    @Action({ rawError: true })
-    async UPDATE_ANIMATION_OPTIONS(
-      value: {
-      animation: Animation, animationOptions: PolyAnimation},
-    ) {
-      const response = await this.context.rootState.api.animation.animationUpdate(
-        value.animation, value.animationOptions,
-      );
+    },
+    async UPDATE_ANIMATION_OPTIONS(value: { animation: Animation, animationOptions: PolyAnimation }) {
+      if (!this.api) return;
+      const response = await this.api.animation.animationUpdate(value.animation, value.animationOptions);
       if (response.data && response.status === 200) {
-        this.context.commit('SET_ANIMATION_OPTIONS', { animation: value.animation, animationOptions: response.data });
+        this.animationOptions[value.animation] = response.data;
       }
-    }
-}
-
-export default Animations;
+    },
+  },
+});

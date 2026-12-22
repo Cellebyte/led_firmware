@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+import { h, nextTick, ref } from 'vue';
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from 'vitest';
+import AnimationForm from '@/components/AnimationForm.vue';
+import { useColourPalettesStore } from '@/store/modules/ColourPalettes';
+import { Animation } from '@/types/api';
+import { mountWithMock } from './helpers';
+
+describe('AnimationForm', () => {
+  const animation = ref(Animation.Snake);
+  let page: ReturnType<typeof mountWithMock>;
+
+  beforeEach(async () => {
+    animation.value = Animation.Snake;
+    page = mountWithMock(() => h(AnimationForm, { animation: animation.value }));
+    await useColourPalettesStore(page.pinia).FETCH_ALL_PALETTES();
+    page.mount();
+  });
+
+  afterEach(() => page.unmount());
+
+  const updates = () => page.changes().map(({ body }) => body);
+  const submit = () => page.root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+
+  async function enter(selector: string, value: string) {
+    const input = await page.find<HTMLInputElement>(selector);
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+    await nextTick();
+  }
+
+  it('loads the options of the selected animation and saves only the changes', async () => {
+    expect((await page.find<HTMLInputElement>('#length')).value).toBe('30');
+    expect(page.root.querySelector<HTMLButtonElement>('[type=submit]')!.disabled).toBe(true);
+    await enter('#length', '12');
+    submit();
+    await page.shows('Saved.');
+    expect(updates()).toEqual([{ length: 12 }]);
+
+    animation.value = Animation.Rainbow;
+    expect((await page.find<HTMLInputElement>('#period')).value).toBe('5');
+    expect(page.root.querySelector('#length')).toBeNull();
+  });
+
+  it('keeps the input and shows the reason when the backend rejects it', async () => {
+    await enter('#length', '432');
+    submit();
+    await page.shows('Snake length `432` not in 1 - 431');
+    expect((await page.find<HTMLInputElement>('#length')).value).toBe('432');
+  });
+
+  it('selects colours which exist when the palette is changed', async () => {
+    await vi.waitFor(() => expect(page.root.querySelectorAll('[name=colours]')).toHaveLength(3));
+    page.root.querySelectorAll<HTMLInputElement>('[name=colours]')[2].click();
+    page.root.querySelectorAll<HTMLInputElement>('[name=colours]')[0].click();
+    const select = await page.find<HTMLSelectElement>('#palette');
+    select.selectedIndex = 2;
+    select.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(page.root.querySelectorAll('[name=colours]')).toHaveLength(2));
+    await nextTick();
+    submit();
+    await page.shows('Saved.');
+    expect(updates()).toEqual([{ palette_selector: 3 }]);
+  });
+
+  it('warns when the device accepts an update without applying it', async () => {
+    const { respond } = page.backend;
+    await enter('#steps', '4');
+    page.backend.respond = (method, url, body) => (method === 'PUT' ? respond('GET', url, '') : respond(method, url, body));
+    submit();
+    await page.shows('The device did not apply: steps');
+  });
+});

@@ -6,7 +6,7 @@ export default async () => {
   const config = await runtimeConfig.json() as Configuration;
 
   return {
-    apiURL: config.API_URL || process.env.API_URL,
-    baseURL: config.BASE_URL || process.env.BASE_URL,
+    apiURL: config.API_URL || import.meta.env.VITE_API_URL,
+    baseURL: config.BASE_URL || import.meta.env.BASE_URL,
   } as LedFirmwareFrontendConfiguration;
 };
