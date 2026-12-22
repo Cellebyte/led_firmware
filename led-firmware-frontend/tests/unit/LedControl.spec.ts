@@ -44,12 +44,12 @@ describe('LedControl', () => {
     await page.shows('Internal Server Error');
     await page.find('.tab');
     expect(page.root.textContent).not.toContain('This palette is empty');
-    expect(page.root.querySelector('.swatch')).toBeNull();
+    expect(page.root.querySelector('.swatches')).toBeNull();
   });
 
   it('starts the selected animation, highlights it and shows its options', async () => {
     page.mount();
-    await page.shows('The LEDs are switched off.');
+    await page.shows('Animation: normal');
     await click('.animation:nth-child(2)');
     await page.find('#length');
     expect(page.changes()).toEqual([{ method: 'PUT', url: '/api/v1/animation/', body: { animation: 'snake' } }]);
