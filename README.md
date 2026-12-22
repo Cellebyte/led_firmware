@@ -44,44 +44,25 @@ the Arduino Nano RP2040H.
 
 ## How-To Start
 
-The initial main file is the `boot.py`.
+The initial main file is the `main.py`.
 From there it is separated by api objects and handling
 the http server and the led driver as well as the store module.
+It needs a `secure.py` next to it, which is not part of the repository:
+
+```python
+wlan = "<ssid>"
+password = "<password>"
+```
 
 ```tree
-.
-├── README.md
-├── apiserver
-│   ├── __init__.py
-│   ├── api.py
-│   ├── constants.py
-│   ├── objects
-│   │   ├── __init__.py
-│   │   ├── animation.py
-│   │   ├── hsl.py
-│   │   ├── response.py
-│   │   └── rgb.py
-│   └── util.py
-├── boot.py
-├── driver
-│   ├── __init__.py
-│   ├── animations
-│   │   ├── __init__.py
-│   │   ├── base.py
-│   │   ├── breath.py
-│   │   ├── manual.py
-│   │   ├── normal.py
-│   │   ├── off.py
-│   │   └── snake.py
-│   ├── constants.py
-│   ├── led.py
-│   ├── store.py
-│   └── util.py
-├── pymakr.conf
-├── secure.py
-└── webserver
-    ├── __init__.py
-    └── http.py
+led-firmware-backend
+├── main.py
+├── animations   # one module per animation
+├── apiserver    # routing and the handlers of the API
+├── driver       # LEDs, colour palettes and the persisted state
+├── errors
+├── objects      # RGB, HSV, HLS, Animation, Direction
+└── webserver    # HTTP server and WLAN connection
 ```
 
 ## The Store Module
@@ -185,7 +166,7 @@ export ENDPOINT=127.0.2.1
 curl -X GET "$ENDPOINT/lens"
 {"first": 0, "last": 143}
 ```
-### :: [GET,POST] /animation/?
+### :: [GET,PUT] /animation/?
 
 ```bash
 export ENDPOINT=127.0.2.1
@@ -195,7 +176,7 @@ curl -X GET "$ENDPOINT/animation"
 
 ```bash
 export ENDPOINT=127.0.2.1
-curl -d '{"animation": "snake"}' -X POST "$ENDPOINT/animation"
+curl -d '{"animation": "snake"}' -X PUT "$ENDPOINT/animation"
 {"animation": "snake"}
 ```
 
