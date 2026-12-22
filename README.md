@@ -170,13 +170,14 @@ also what animations are registered and available to the driver.
 ### snake
 
 This is an animation which runs a connected length of leds through the led strip.
-It stores the `steps` between each tick the `length` of the snake and the `colour`.
+It stores the `steps` between each tick and the `length` of the snake. Its colours come from a [colour palette](#colour-palettes).
+With `change_colour` it takes the next colour each time it starts over.
 The `length` and the `steps` have to be smaller than the number of LEDs. The `direction` is either `up` or `down`.
 
 ### breath
 
 This is an animation which pulses between different colours.
-It stores up to 6 `colours` and transitions between them.
+Its colours come from a [colour palette](#colour-palettes). With `change_colour` it moves on to the next one after each pulse.
 
 ### hourglass
 
@@ -210,94 +211,154 @@ A request which is not completely received within 5 seconds is answered with `40
 
 The API does not send CORS headers. Serve it and the frontend from the same origin, e.g. behind a reverse proxy.
 
-### RGB Object
+The examples use the address of the device:
 
-```json
-{
-    "green": 0,
-    "blue": 128,
-    "red": 135
-}
+```bash
+export ENDPOINT=http://192.168.1.20/api/v1
 ```
 
-### HSL Object
-```jsonc
-// this is missing and only internally used currently.
-// RGB is convertible to HSL and it also works the other way around.
+The answers are JSON. If something is wrong, they contain the `code` and an `error`:
+
+```json
+{"code": 400, "error": "RGB red `256` not in 0 - 255"}
+```
+
+[openapi.yaml](openapi.yaml) describes the whole API.
+
+### RGB Object
+
+`red`, `green` and `blue` are required and go from 0 to 255.
+
+```json
+{"red": 135, "green": 0, "blue": 128}
 ```
 
 ### Animation Object
-```jsonc
-// animation.SUPPORTED = ["snake", "normal", "breath", "rainbow", "hourglass", "particles", "off", "manual"]
-{
-    "animation": "snake"
-}
+
+The `animation` is one of `snake`, `normal`, `breath`, `rainbow`, `hourglass`, `particles`, `off` and `manual`.
+
+```json
+{"animation": "snake"}
 ```
+
+### Colour Palettes
+
+The colours of the animations are stored in palettes. There are 4 palettes with 7 slots each, both are counted from 1.
+A slot contains one colour or is empty. The colours are kept after a restart, changes are saved within 5 seconds.
+
+An animation does not contain colours itself. It points to a palette and to some of its slots:
+
+- `palette_selector` is the number of the palette.
+- `colour_selectors` is the list of the slots, in the order they are used.
+  `normal` takes exactly one, `snake`, `breath`, `hourglass` and `particles` take 1 to 16. A slot may be repeated.
+
+So changing a colour in a palette immediately changes every animation which uses its slot.
+An empty slot is shown as black. `rainbow`, `off` and `manual` do not use palettes.
+
+At first only slot 1 of each palette is filled, with purple. If it is empty when the device starts, it becomes purple again.
+
+| Method | Path | |
+|---|---|---|
+| `GET` | `/palettes/` | number of palettes and slots |
+| `GET` | `/palettes/{palette}/` | all colours of a palette |
+| `GET` | `/palettes/{palette}/colours/` | the same |
+| `POST` | `/palettes/{palette}/colours/` | store a colour in the first empty slot |
+| `DELETE` | `/palettes/{palette}/colours/` | empty all slots |
+| `GET` | `/palettes/{palette}/colours/{slot}/` | one colour |
+| `POST` | `/palettes/{palette}/colours/{slot}/` | store a colour in this slot, replaces the previous one |
+| `DELETE` | `/palettes/{palette}/colours/{slot}/` | empty this slot |
+
+A palette which does not exist and an empty slot are answered with `404`.
+A slot outside of 1 to 7, an invalid colour and adding a colour to a full palette are answered with `400`.
+
+For example, let the snake alternate between red and blue. First look at what is there:
+
+```bash
+curl "$ENDPOINT/palettes/"
+{"colour_palettes": [1, 2, 3, 4], "amount": 4, "slots": 7}
+curl "$ENDPOINT/palettes/1/"
+{"1": {"red": 128, "green": 0, "blue": 128}}
+```
+
+Add red to the first empty slot, the answer contains its number. Then store blue in slot 5:
+
+```bash
+curl -X POST -d '{"red": 255, "green": 0, "blue": 0}' "$ENDPOINT/palettes/1/colours/"
+{"2": {"red": 255, "green": 0, "blue": 0}}
+curl -X POST -d '{"red": 0, "green": 0, "blue": 255}' "$ENDPOINT/palettes/1/colours/5/"
+{"red": 0, "green": 0, "blue": 255}
+```
+
+Use both slots for the snake and start it:
+
+```bash
+curl -X PUT -d '{"palette_selector": 1, "colour_selectors": [2, 5], "change_colour": true}' "$ENDPOINT/animation/snake"
+{"length": 30, "steps": 1, "direction": "up", "colour_selectors": [2, 5], "palette_selector": 1, "current_colour": {"red": 255, "green": 0, "blue": 0}, "change_colour": true}
+curl -X PUT -d '{"animation": "snake"}' "$ENDPOINT/animation/"
+{"animation": "snake"}
+```
+
+Deleting returns the removed colours. It does not check whether an animation still uses them:
+
+```bash
+curl -X DELETE "$ENDPOINT/palettes/1/colours/5/"
+{"red": 0, "green": 0, "blue": 255}
+curl "$ENDPOINT/palettes/1/colours/5/"
+{"code": 404, "error": "Colour unavailable!"}
+```
+
 ### :: [GET,POST] /leds/?
 
-Gets and sets all LEDs.
+Sets all LEDs and switches to the animation `manual`. Reading all of them at once is not supported.
 
 ```bash
-export ENDPOINT=127.0.2.1
-curl -X GET "$ENDPOINT/leds"
-{"error": "scraping data of all leds is not supported"}
-```
-
-```bash
-export ENDPOINT=127.0.2.1
-curl -d '{ "red": 0, "green": 255, "blue": 0}' -X POST "$ENDPOINT/leds"
-{"green": 255, "blue": 0, "red": 0}
+curl -X POST -d '{"red": 0, "green": 255, "blue": 0}' "$ENDPOINT/leds/"
+{"red": 0, "green": 255, "blue": 0}
+curl "$ENDPOINT/leds/"
+{"code": 501, "error": "All not supported."}
 ```
 
 ### :: [GET,POST] /leds/{unit}/?
 
-Gets and sets LED by unit.
+Gets and sets one LED, counted from 0. Setting it switches to the animation `manual`.
 
 ```bash
-export ENDPOINT=127.0.2.1
-curl -X GET "$ENDPOINT/leds/0"
-{"green": 255, "blue": 0, "red": 0}
-```
-
-```bash
-export ENDPOINT=127.0.2.1
-curl -d '{ "red": 0, "green": 255, "blue": 0}' -X POST "$ENDPOINT/leds/0"
-{"green": 255, "blue": 0, "red": 0}
+curl -X POST -d '{"red": 0, "green": 0, "blue": 255}' "$ENDPOINT/leds/3/"
+{"red": 0, "green": 0, "blue": 255}
+curl "$ENDPOINT/leds/3/"
+{"red": 0, "green": 0, "blue": 255}
 ```
 
 ### :: [GET] /lens/?
 
+The numbers of the first and the last LED.
+
 ```bash
-export ENDPOINT=127.0.2.1
-curl -X GET "$ENDPOINT/lens"
-{"first": 0, "last": 143}
+curl "$ENDPOINT/lens/"
+{"first": 0, "last": 431}
 ```
+
 ### :: [GET,PUT] /animation/?
 
+Gets and sets the running animation.
+
 ```bash
-export ENDPOINT=127.0.2.1
-curl -X GET "$ENDPOINT/animation"
-{"animation": "manual"}
+curl -X PUT -d '{"animation": "breath"}' "$ENDPOINT/animation/"
+{"animation": "breath"}
+curl "$ENDPOINT/animation/"
+{"animation": "breath"}
 ```
 
-```bash
-export ENDPOINT=127.0.2.1
-curl -d '{"animation": "snake"}' -X PUT "$ENDPOINT/animation"
-{"animation": "snake"}
-```
+### :: [GET,PUT] /animation/{animation}
 
-### :: [GET,PUT] /animation/{Animation.SUPPORTED}/?
+Gets and sets the options of an animation, it does not have to be the running one. Options which are left out stay as they are.
+An update without a change is an error.
 
 ```bash
-export ENDPOINT=127.0.2.1
-curl -X GET "$ENDPOINT/animation/snake"
-{"colour": {"green": 0, "blue": 128, "red": 135}, "steps": 1, "length": 53}
-```
-
-```bash
-export ENDPOINT=127.0.2.1
-curl -d {"steps": 2} -X PUT "$ENDPOINT/animation/snake"
-{"colour": {"green": 0, "blue": 128, "red": 135}, "steps": 2, "length": 53}
-curl -d {"steps": 2} -X PUT "$ENDPOINT/animation/snake"
-{"error": "Nothing useful provided for update!"}
+curl "$ENDPOINT/animation/rainbow"
+{"period": 5}
+curl -X PUT -d '{"period": 10}' "$ENDPOINT/animation/rainbow"
+{"period": 10}
+curl -X PUT -d '{"period": 10}' "$ENDPOINT/animation/rainbow"
+{"code": 400, "error": "Nothing useful provided for update!"}
 ```
