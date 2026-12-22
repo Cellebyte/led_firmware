@@ -169,7 +169,9 @@ class HTTPServer:
                     self.read_request(reader), self.request_timeout_ms
                 )
                 response = self.handler.handle(request)
-                print("Content = {}".format(request))
+                if request is not None:
+                    # Headers may contain credentials and are not logged.
+                    print(request.method, request.path, response.code)
             except uasyncio.TimeoutError:
                 response = Response({"error": "Request Timeout", "code": 408}, 408)
             except RequestError as e:
