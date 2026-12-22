@@ -48,6 +48,8 @@ class AnimationHandler(BaseHandler):
         try:
             animation = Animation.from_dict(json.loads(body))
             self.leds.animation = animation
+            if animation in self.leds.animations:
+                self.leds.animations[animation].start()
             return Response.from_dict(animation.as_dict(), 201)
         except (ValueError, TypeError) as e:
             return Response.from_dict(*EXCEPTION_ERROR(e))

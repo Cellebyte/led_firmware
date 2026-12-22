@@ -49,7 +49,9 @@ if __name__ == "__main__":
 
     if not REDUCED_FEATURESET:
         from animations.breath import Breath
+        from animations.hourglass import Hourglass
         from animations.normal import Normal
+        from animations.particles import Particles
         from animations.snake import Snake
         from animations.rainbow import Rainbow
         from apiserver.handlers.colour_palettes_handler import ColourPalettesHandler
@@ -60,6 +62,8 @@ if __name__ == "__main__":
         led_driver.register_animation(Normal(store, led_driver, colour_palettes))
         led_driver.register_animation(Breath(store, led_driver, colour_palettes))
         led_driver.register_animation(Rainbow(store, led_driver))
+        led_driver.register_animation(Hourglass(store, led_driver, colour_palettes))
+        led_driver.register_animation(Particles(store, led_driver, colour_palettes))
         api.register_handler(ColourPalettesHandler(colour_palettes))
 
     with HTTPServer(

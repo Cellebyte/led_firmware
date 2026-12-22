@@ -9,6 +9,8 @@ class Animation:
         "normal",
         "breath",
         "rainbow",
+        "hourglass",
+        "particles",
         "off",
         "manual",
     ]

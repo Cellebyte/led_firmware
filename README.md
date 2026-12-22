@@ -105,9 +105,8 @@ LED_DEVICE_URL=http://192.168.1.20
 The mock in `led-firmware-frontend/mock` takes its routes and validation from `openapi.yaml`. State and limits of the
 firmware are added in `backend.ts`, operations missing there are answered with an example. Its state is lost on restart.
 
-It also runs the animations and shows the LED strip at the bottom of the page. `strip.ts` is a copy of
-`led-firmware-backend/animations`, so change both.
-The animations `hourglass` and `particles` in `effects.ts` are not part of the firmware yet, a device rejects them.
+It also runs the animations and shows the LED strip at the bottom of the page. `strip.ts` and `effects.ts`
+are copies of `led-firmware-backend/animations`, so change both.
 
 The API client `led-firmware-frontend/src/types/api.ts` is generated from `openapi.yaml`, so do not edit it.
 Starting or building the frontend updates it, `./gen_fetch_frontend_client.sh` does it separately. Commit the result.
@@ -153,6 +152,18 @@ The `length` and the `steps` have to be smaller than the number of LEDs. The `di
 This is an animation which pulses between different colours.
 It stores up to 6 `colours` and transitions between them.
 
+### hourglass
+
+This is a timer. The sand runs through within `duration` seconds, then it blinks for 5 seconds and stays full.
+`remaining` are the seconds left. It starts over when the animation is selected or its `duration` changes.
+Several colours are layers of the sand. The `direction` is the one the sand falls in.
+
+### particles
+
+This shows one of the effects `fireworks`, `dripdrop`, `sparkler` or `pinball`, which is selected with `effect`.
+All of them use the `speed` and the `density`, both from 1 to 100, and at most 30 particles.
+The ground is at the first LED for the `direction` `up` and at the last one for `down`.
+
 ### off
 
 This shows always `RGB(0,0,0)`. The off state.
@@ -191,7 +202,7 @@ The API does not send CORS headers. Serve it and the frontend from the same orig
 
 ### Animation Object
 ```jsonc
-// animation.SUPPORTED = ["normal", "snake", "breath", "off", "manual"]
+// animation.SUPPORTED = ["snake", "normal", "breath", "rainbow", "hourglass", "particles", "off", "manual"]
 {
     "animation": "snake"
 }
