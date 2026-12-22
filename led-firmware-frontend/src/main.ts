@@ -1,16 +1,17 @@
 
-import Vue from 'vue';
-import { BootstrapVue, IconsPlugin } from 'bootstrap-vue';
-import I18n from 'vue-i18n';
+import { createApp } from 'vue';
+import { createBootstrap } from 'bootstrap-vue-next';
+import { createI18n } from 'vue-i18n';
+import { createPinia } from 'pinia';
 
+import 'bootstrap-vue-next/dist/bootstrap-vue-next.css';
 import '@/assets/styles/custom.scss';
 
 import { library } from '@fortawesome/fontawesome-svg-core';
 import {
-  faPlusCircle, faMinusCircle, faCog, faEye, faEyeSlash,
+  faPlus, faPowerOff, faTrash,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import workerFactory from '@/registerServiceWorker';
 import routerFactory from '@/router';
 import Language from '@/utils/Language';
 import App from '@/App.vue';
@@ -20,40 +21,27 @@ import apiFactory from '@/ledFirmwareFrontend';
 
 
 fetchConfig().then((config) => {
-  workerFactory(config);
   // Icons
-  library.add(faPlusCircle, faMinusCircle, faCog, faEye, faEyeSlash);
-  Vue.component('fai', FontAwesomeIcon);
+  library.add(faPlus, faPowerOff, faTrash);
 
-  // Make BootstrapVue available throughout your project
-  Vue.use(BootstrapVue);
-  // Optionally install the BootstrapVue icon components plugin
-  Vue.use(IconsPlugin);
-
-  Vue.use(I18n);
-  const i18n = new I18n();
-  Vue.config.productionTip = (process.env.NODE_ENV === 'development');
-  Language.init(i18n);
-
+  const i18n = createI18n({
+    legacy: false,
+    locale: 'de',
+    fallbackLocale: 'de',
+  });
+  Language.init(i18n.global);
 
   const api = apiFactory(config);
   const router = routerFactory(config);
-  const store = storeFactory(config, api);
+  const pinia = createPinia();
+  const app = createApp(App);
 
-
-  Vue.mixin({
-    data() {
-      return {
-        // Distribute runtime configs into every Vue component
-        config,
-      };
-    },
-  });
-
-  new Vue({
-    router,
-    store,
-    i18n,
-    render: h => h(App),
-  }).$mount('#app');
+  app.config.globalProperties.config = config;
+  app.component('fai', FontAwesomeIcon);
+  app.use(createBootstrap());
+  app.use(i18n);
+  app.use(pinia);
+  app.use(router);
+  storeFactory(pinia, api);
+  app.mount('#app');
 });

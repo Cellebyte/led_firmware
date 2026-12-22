@@ -1,17 +1,4 @@
-import { AnimationDirection } from './api';
+import type { BreathAnimation, RainbowAnimation, SnakeAnimation } from './api';
 
-export interface AnimationFormData {
-  length: number,
-  steps: number,
-  dimPercentage: number,
-  paletteSelector: number,
-  selectedColours: Array<number>,
-  direction: AnimationDirection,
-  changeColour: Array<boolean>,
-}
-
-export interface PaletteFormOption {
-  'v-html': any,
-  html: string,
-  value: number
-}
+// Every option an animation can have, the backend only returns those the animation supports.
+export type AnimationOptions = SnakeAnimation & BreathAnimation & RainbowAnimation;

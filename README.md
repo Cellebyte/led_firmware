@@ -88,6 +88,17 @@ brew install micropython
 make test # or MICROPYTHON=/path/to/micropython make test
 ```
 
+## The Frontend
+
+```bash
+cd led-firmware-frontend
+npm install
+npm run dev:mock # http://localhost:8181 with an in-memory mock of the API, no device needed
+npm run dev      # uses the device configured as API_URL in public/config.json
+```
+
+The mock lives in `led-firmware-frontend/mock`. Its state is lost on restart.
+
 ## The Store Module
 
 `driver.store.Store` is handling all the state keeping between reboots.

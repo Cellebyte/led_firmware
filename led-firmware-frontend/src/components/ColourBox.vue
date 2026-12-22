@@ -1,32 +1,27 @@
 <template>
-  <div class="box" :style="{'background-color':hexColour}"></div>
+  <span class="box" :class="{ empty: !colour }" :style="{ backgroundColor }"></span>
 </template>
-<script lang="ts">
-import {
-  Component, Prop, Vue,
-} from 'vue-property-decorator';
-import { RGB } from '@/types/api';
-import iro from '@jaames/iro';
+<script setup lang="ts">
+import { computed } from 'vue';
+import type { RGB } from '@/types/api';
 
-@Component({
-  name: 'colour-box',
-})
-export default class ColourBox extends Vue {
-  @Prop({ default: { red: 255, green: 255, blue: 255 } }) readonly colour!: RGB;
+const props = defineProps<{ colour?: RGB }>();
 
-  public hexColour(): string {
-    if (this.colour) {
-      return new iro.Color(`rgb(${this.colour.red},${this.colour.green},${this.colour.blue})`).hexString;
-    }
-    return '';
-  }
-}
+const backgroundColor = computed(() => (
+  props.colour && `rgb(${props.colour.red}, ${props.colour.green}, ${props.colour.blue})`
+));
 </script>
 <style scoped>
 .box {
-  padding: 8px;
-  height: 8px;
-  width: 8px;
-  clear: both;
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  vertical-align: middle;
+  border: 1px solid #6c757d;
+  border-radius: 0.375rem;
+}
+
+.empty {
+  border-style: dashed;
 }
 </style>

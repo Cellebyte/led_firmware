@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from 'vitest';
+import LedControl from '@/views/LedControl.vue';
+import { mountWithMock } from './helpers';
+
+const swatch = (slot: number) => `.swatch[aria-label="Colour ${slot}"]`;
+
+describe('LedControl', () => {
+  let page: ReturnType<typeof mountWithMock>;
+
+  beforeEach(() => {
+    page = mountWithMock(LedControl);
+  });
+
+  afterEach(() => page.unmount());
+
+  const handles = (amount: number) => vi.waitFor(
+    () => expect(page.root.querySelectorAll('.IroWheel .IroHandle')).toHaveLength(amount),
+  );
+  const click = async (selector: string) => (await page.find(selector)).click();
+
+  it('shows the wheel and an error while the device is unreachable and recovers on reload', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { respond } = page.backend;
+    page.backend.respond = () => { throw new TypeError('Failed to fetch'); };
+    page.mount();
+    await page.find('.IroWheel');
+    await page.shows('The device is not reachable.');
+    page.backend.respond = respond;
+    await click('.alert button');
+    await handles(3);
+    await vi.waitFor(() => expect(page.root.textContent).not.toContain('not reachable'));
+    expect(page.warnings).toEqual([]);
+  });
+
+  it('does not call a palette empty before its colours are loaded', async () => {
+    const { respond } = page.backend;
+    page.backend.respond = (method, url, body) => (
+      url.endsWith('/palettes/1/') ? { status: 500, body: { error: 'Internal Server Error' } } : respond(method, url, body)
+    );
+    page.mount();
+    await page.shows('Internal Server Error');
+    await page.find('.tab');
+    expect(page.root.textContent).not.toContain('This palette is empty');
+    expect(page.root.querySelector('.swatch')).toBeNull();
+  });
+
+  it('starts the selected animation, highlights it and shows its options', async () => {
+    page.mount();
+    await page.shows('The LEDs are switched off.');
+    await click('.animation:nth-child(2)');
+    await page.find('#length');
+    expect(page.changes()).toEqual([{ method: 'PUT', url: '/api/v1/animation/', body: { animation: 'snake' } }]);
+    expect(page.root.querySelector('.animation[aria-pressed=true]')!.textContent).toContain('Snake');
+    expect(page.root.querySelector('.tab small')!.textContent).toBe('in use');
+  });
+
+  it('removes the selected colour and selects its neighbour', async () => {
+    page.mount();
+    await handles(3);
+    await click(swatch(2));
+    await vi.waitFor(() => expect(page.root.querySelector(`${swatch(2)}.active`)).not.toBeNull());
+    await click('.card .btn-outline-danger');
+    await handles(2);
+    expect(page.changes()[0]).toMatchObject({ method: 'DELETE', url: '/api/v1/palettes/1/colours/2/' });
+    await page.find(`${swatch(1)}.active`);
+  });
+
+  it('stops adding and removing at the limits of the palette', async () => {
+    page.mount();
+    await click('.tab:nth-child(4)');
+    await handles(1);
+    expect(page.root.querySelector<HTMLButtonElement>('.card .btn-outline-danger')!.disabled).toBe(true);
+    for (let amount = 2; amount <= 7; amount += 1) {
+      await click('.swatch.add');
+      await page.shows(`${amount} of 7 colours`);
+    }
+    expect(page.root.querySelector('.swatch.add')).toBeNull();
+    await page.find(`${swatch(7)}.active`);
+    expect(localStorage.getItem('led_firmware_frontend_activePalette')).toBe('4');
+  });
+
+  it('shows the reason when the device rejects a change', async () => {
+    page.mount();
+    await handles(3);
+    page.backend.respond = () => ({ status: 400, body: { error: 'Rejected by the device', code: 400 } });
+    await click('.swatch.add');
+    await page.shows('Rejected by the device');
+    await handles(3);
+  });
+});

@@ -1,18 +1,10 @@
-
-
-/* Import Bootstrap Sass Files. */
-// File: custom.scss
-
-// Define your variable overrides here
+// Bootstrap 5 derives $theme-colors from these variables.
+$primary: #ff5a17;
+$secondary: #ffffff;
+$dark: #000000;
+$light: #ffffff;
 $enable-rounded: true;
-$theme-colors: (
-  "primary": #ff5a17,
-  "secondary": #ffffff,
-  "dark": #000000,
-  "light": #ffffff,
-  "selfnet-background": #fefefe
-);
+$link-decoration: none;
+$link-hover-decoration: underline;
 
-// Include Bootstrap and BootstrapVue SCSS files
-@import '~bootstrap/scss/bootstrap.scss';
-@import '~bootstrap-vue/src/index.scss';
+@import 'bootstrap/scss/bootstrap';
