@@ -23,7 +23,14 @@
               @click="toggleColour(slot)"
             />
           </div>
-          <b-form-checkbox v-model="form.change_colour" button button-variant="outline-dark" size="sm" class="mt-2">
+          <b-form-checkbox
+            v-if="!singleColour"
+            v-model="form.change_colour"
+            button
+            button-variant="outline-dark"
+            size="sm"
+            class="mt-2"
+          >
             Cycle through the colours: {{ form.change_colour ? 'on' : 'off' }}
           </b-form-checkbox>
         </b-form-group>

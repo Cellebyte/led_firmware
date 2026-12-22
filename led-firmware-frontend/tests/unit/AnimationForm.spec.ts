@@ -70,12 +70,14 @@ describe('AnimationForm', () => {
   });
 
   it('selects one colour only for the normal animation', async () => {
+    await page.shows('Cycle through the colours');
     animation.value = Animation.Normal;
     await vi.waitFor(() => expect(page.root.querySelector('#length')).toBeNull());
     await vi.waitFor(() => expect(selected()).toEqual([true, false, false]));
     swatches()[1].click();
     await nextTick();
     expect(selected()).toEqual([false, true, false]);
+    expect(page.root.textContent).not.toContain('Cycle through the colours');
   });
 
   it('selects colours which exist when the palette is changed', async () => {
