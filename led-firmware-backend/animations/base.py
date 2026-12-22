@@ -22,6 +22,9 @@ class BaseAnimation:
     def get_key(self, key):
         return "{}.{}".format(self.ANIMATION.value, key)
 
+    def start(self):
+        """Called when the animation is selected."""
+
     def apply(self, data: dict) -> bool:
         """Stores the options in data and returns whether one of them changed."""
         return False

@@ -173,11 +173,32 @@ class ApiTest(BackendTest):
                 ("PUT", ANIMATION + "rainbow", {"period": 5}, 400),
                 ("PUT", ANIMATION + "rainbow", {"period": 6}, 200),
                 ("PUT", ANIMATION + "breath", {"dim_percentage": 0.02}, 200),
+                ("PUT", ANIMATION + "hourglass", {"duration": 60}, 200),
+                ("PUT", ANIMATION + "hourglass", {"duration": 0}, 400),
+                ("PUT", ANIMATION + "hourglass", {"remaining": 5}, 400),
+                ("PUT", ANIMATION + "particles", {"effect": "pinball"}, 200),
+                ("PUT", ANIMATION + "particles", {"effect": "unknown"}, 400),
                 ("PUT", ANIMATION + "off", {"a": 1}, 400),
                 ("GET", "/unknown", None, 501),
             ]
         )
         self.assertNotIn("Traceback", self.backend.log())
+
+    def test_hourglass(self):
+        hourglass = ANIMATION + "hourglass"
+        self.backend.request("PUT", hourglass, {"duration": 60})
+        self.backend.request("PUT", ANIMATION, {"animation": "hourglass"})
+        time.sleep(2.5)
+        self.assertIn(self.backend.request("GET", hourglass)[2]["remaining"], (57, 58))
+        self.backend.request("PUT", ANIMATION, {"animation": "hourglass"})
+        self.assertEqual(self.backend.request("GET", hourglass)[2]["remaining"], 60)
+
+    def test_particles(self):
+        self.backend.request("PUT", ANIMATION, {"animation": "particles"})
+        for effect in ("sparkler", "dripdrop", "pinball", "fireworks"):
+            self.backend.request("PUT", ANIMATION + "particles", {"effect": effect})
+            time.sleep(0.5)
+        self.assertNotIn("Animation failed", self.backend.log())
 
     def test_colours(self):
         self.assert_status(

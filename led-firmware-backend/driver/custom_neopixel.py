@@ -16,6 +16,11 @@ class CustomNeoPixel(NeoPixel):
         self.fill_colour = v
         self.changed = True
 
+    def clear(self):
+        self.buf[:] = bytes(len(self.buf))
+        self.fill_colour = None
+        self.changed = True
+
     def write(self):
         super().write()
         self.changed = False

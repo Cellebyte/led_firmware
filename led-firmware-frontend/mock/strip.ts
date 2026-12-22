@@ -137,7 +137,7 @@ export function createStrip(amount: number, state: StripState, random: () => num
       case 'normal': fill(state.getColour('normal', 0)); break;
       case 'off': fill(BLACK); break;
       case 'hourglass':
-      case 'particles': effects.draw(state.animation, (ticks * FRAME_MS) / 1000, now / 1000); break;
+      case 'particles': effects.draw(state.animation, ticks, now); break;
       default: // manual keeps the LEDs as they are
     }
   }
@@ -149,7 +149,6 @@ export function createStrip(amount: number, state: StripState, random: () => num
     get: (led: number): RGB => ({ red: pixels[led * 3], green: pixels[led * 3 + 1], blue: pixels[led * 3 + 2] }),
     /** Has to be called after an animation was selected. */
     start: effects.start,
-    /** Seconds left of the hourglass. */
     remaining: effects.remaining,
     /** Has to be called after the selected colours of an animation changed. */
     restartColours(animation: Animation) {
