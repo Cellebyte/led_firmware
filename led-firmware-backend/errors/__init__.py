@@ -11,6 +11,7 @@ MISSING_STATE_FILE = "Cannot find state file {}"
 ALL_UNSUPPORTED = ({"error": "All not supported.", "code": 501}, 501)
 BODY_NOT_AN_OBJECT = "Body needs to be a JSON object!"
 INTERNAL_ERROR = {"error": "Internal Server Error", "code": 500}, 500
+COLOUR_UNAVAILABLE = ({"error": "Colour unavailable!", "code": 404}, 404)
 BODY_MISSING = ({"error": "Body needs to be provided!", "code": 400}, 400)
 
 
