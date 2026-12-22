@@ -46,8 +46,10 @@ class CustomNeoPixel(NeoPixel):
         self, i: Union[int, slice]
     ) -> Union[list[tuple[int, int, int]], tuple[int, int, int]]:
         if isinstance(i, slice):
+            # MicroPython does not support super() inside of a comprehension.
+            get_pixel = super().__getitem__
             return [
-                super().__getitem__(in_i)
+                get_pixel(in_i)
                 for in_i in range(*i.indices(len(self.buf) // self.bpp))
             ]
         return super().__getitem__(i)
