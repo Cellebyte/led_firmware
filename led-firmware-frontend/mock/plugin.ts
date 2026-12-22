@@ -14,7 +14,11 @@ function sendJson(res: ServerResponse, status: number, body: object) {
   res.end(JSON.stringify(body));
 }
 
+const FRAME_MS = 20;
+
 export default function mockBackend(): Plugin {
+  let timer: NodeJS.Timeout | undefined;
+
   return {
     name: 'led-firmware-mock-backend',
     apply: 'serve',
@@ -23,6 +27,15 @@ export default function mockBackend(): Plugin {
       if (backend.examples.length > 0) {
         server.config.logger.warn(`[mock] answered with examples: ${backend.examples.join(', ')}`);
       }
+
+      let sent = '';
+      server.ws.on('connection', () => { sent = ''; });
+      timer = setInterval(() => {
+        backend.advance(performance.now());
+        const pixels = Buffer.from(backend.pixels).toString('base64');
+        if (pixels !== sent) server.ws.send('mock:leds', pixels);
+        sent = pixels;
+      }, FRAME_MS);
 
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '').split('?')[0];
@@ -45,5 +58,9 @@ export default function mockBackend(): Plugin {
         }
       });
     },
+    transformIndexHtml: () => [{
+      tag: 'script', attrs: { type: 'module', src: '/mock/preview.ts' }, injectTo: 'body',
+    }],
+    closeBundle: () => clearInterval(timer),
   };
 }
