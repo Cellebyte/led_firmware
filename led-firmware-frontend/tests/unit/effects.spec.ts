@@ -89,21 +89,26 @@ describe('effects of the mock', () => {
     });
   });
 
+  function play(effect: string, options: object = {}) {
+    put('', { animation: 'off' });
+    put('particles', { effect, ...options });
+    put('', { animation: 'particles' });
+  }
+
   it('launches fireworks from the ground which spread out when they explode', () => {
-    put('', { animation: 'fireworks' });
+    play('fireworks', { density: 60 });
     run(0.1);
     expect(Math.max(...lit())).toBeLessThan(100);
     let widest = 0;
     run(10, () => { widest = Math.max(widest, lit().length); });
     expect(widest).toBeGreaterThan(20);
-    put('fireworks', { direction: 'down' });
-    put('', { animation: 'fireworks' });
+    play('fireworks', { direction: 'down' });
     run(0.1);
     expect(Math.min(...lit())).toBeGreaterThan(331);
   });
 
   it('lets drops fall from the top to the ground', () => {
-    put('', { animation: 'dripdrop' });
+    play('dripdrop');
     run(1);
     expect(lit()).toEqual([431]);
     let lowest = 431;
@@ -112,16 +117,14 @@ describe('effects of the mock', () => {
   });
 
   it('moves the sparkler from one end to the other', () => {
-    put('sparkler', { speed: 100 });
-    put('', { animation: 'sparkler' });
+    play('sparkler', { speed: 100 });
     const seen = new Set<number>();
     run(4, () => lit().forEach(led => seen.add(led)));
     expect(seen.has(0) && seen.has(431)).toBe(true);
   });
 
   it('bounces the balls between both ends and lets them come to rest', () => {
-    put('pinball', { density: 1, speed: 100 });
-    put('', { animation: 'pinball' });
+    play('pinball', { density: 1, speed: 100 });
     const highest: number[] = [];
     run(20, () => highest.push(Math.max(0, ...lit())));
     expect(Math.max(...highest)).toBeGreaterThan(250);
@@ -130,18 +133,25 @@ describe('effects of the mock', () => {
     expect(highest.slice(-500).some(height => height > 200)).toBe(true);
   });
 
-  it('does not let balls pass each other', () => {
-    put('pinball', { density: 100, speed: 100, colour_selectors: [1, 2] });
-    put('', { animation: 'pinball' });
+  it('shows at most ten balls', () => {
+    play('pinball', { density: 100, speed: 100, colour_selectors: [1, 2] });
     let most = 0;
     run(20, () => { most = Math.max(most, lit().length); });
     expect(most).toBeGreaterThan(10);
     expect(most).toBeLessThanOrEqual(10 * 4);
   });
 
-  it.each(['fireworks', 'dripdrop', 'sparkler', 'pinball'])('shows only the selected colours and enough light for %s', (name) => {
-    put(name, { colour_selectors: [2], density: 100, speed: 1 });
-    put('', { animation: name });
+  it('starts from scratch when the effect is switched', () => {
+    play('pinball', { density: 100 });
+    run(5);
+    put('particles', { effect: 'dripdrop' });
+    run(0.1);
+    expect(lit()).toEqual([431]);
+    expect(put('particles', { effect: 'unknown' }).status).toBe(400);
+  });
+
+  it.each(['fireworks', 'dripdrop', 'sparkler', 'pinball'])('shows only the selected colours and enough light for %s', (effect) => {
+    play(effect, { colour_selectors: [2], density: 100, speed: 1 });
     let frames = 0;
     run(20, () => {
       if (lit().length > 0) frames += 1;

@@ -15,16 +15,20 @@ export enum AnimationDirection {
   Down = "down",
 }
 
+export enum ParticleEffect {
+  Fireworks = "fireworks",
+  Dripdrop = "dripdrop",
+  Sparkler = "sparkler",
+  Pinball = "pinball",
+}
+
 export enum Animation {
   Snake = "snake",
   Normal = "normal",
   Breath = "breath",
   Rainbow = "rainbow",
   Hourglass = "hourglass",
-  Fireworks = "fireworks",
-  Dripdrop = "dripdrop",
-  Sparkler = "sparkler",
-  Pinball = "pinball",
+  Particles = "particles",
   Off = "off",
   Manual = "manual",
 }
@@ -46,16 +50,7 @@ export type PolyAnimation =
       animation: "hourglass";
     } & HourglassAnimation)
   | ({
-      animation: "fireworks";
-    } & ParticleAnimation)
-  | ({
-      animation: "dripdrop";
-    } & ParticleAnimation)
-  | ({
-      animation: "sparkler";
-    } & ParticleAnimation)
-  | ({
-      animation: "pinball";
+      animation: "particles";
     } & ParticleAnimation);
 
 export interface RGB {
@@ -144,7 +139,9 @@ export type HourglassAnimation = EffectAnimation & {
   remaining?: number;
 };
 
+/** The ground is at the first LED for the direction up and at the last one for down */
 export type ParticleAnimation = EffectAnimation & {
+  effect?: ParticleEffect;
   /**
    * @format int32
    * @min 1

@@ -69,10 +69,7 @@ export function createMockBackend(
     breath: { dim_percentage: 0.01, ...colourOptions() },
     rainbow: { period: 5 },
     hourglass: { duration: 300, direction: 'down', ...effectOptions() },
-    fireworks: { speed: 50, density: 50, direction: 'up', ...effectOptions() },
-    dripdrop: { speed: 50, density: 50, direction: 'down', ...effectOptions() },
-    sparkler: { speed: 50, density: 50, ...effectOptions() },
-    pinball: { speed: 50, density: 50, direction: 'up', ...effectOptions() },
+    particles: { effect: 'fireworks', speed: 50, density: 50, direction: 'up', ...effectOptions() },
     off: {},
     manual: {},
   };
@@ -192,7 +189,7 @@ export function createMockBackend(
       changes.forEach(([key, value]) => limits[key]?.(value, name));
       const changed = Object.fromEntries(changes);
       Object.assign(options[name], changed);
-      if (changed.duration && state.animation === name) strip.start();
+      if ((changed.duration || changed.effect) && state.animation === name) strip.start();
       if (changed.colour_selectors || changed.change_colour === false) strip.restartColours(name);
       return ok(describe(name));
     },
