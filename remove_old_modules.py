@@ -1,4 +1,4 @@
-"""Executed on the board by `make upload`.
+"""Executed on the board by `make setup`.
 
 MicroPython prefers the normal filesystem to the ROMFS, so older copies of the modules have to be removed from there.
 """
