@@ -1,7 +1,7 @@
 from collections import OrderedDict
 from typing import Optional
 
-from errors import VALUE_NOT_OF_TYPE
+from errors import VALUE_NOT_IN_RANGE, VALUE_NOT_OF_TYPE
 from objects.animation import Animation
 from objects.direction import Direction
 
@@ -13,6 +13,7 @@ class Breath(animations.normal.Normal):
     _value = None
     _direction = Direction("up")
     colour_selectors_max_len = 16
+    MIN_DIM = 0.001
 
     @property
     def value(self) -> Optional[float]:
@@ -37,11 +38,19 @@ class Breath(animations.normal.Normal):
 
     @dim_percentage.setter
     def dim_percentage(self, value: float):
-        if not isinstance(value, float):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError(
-                VALUE_NOT_OF_TYPE(self.__class__.__name__, "value", value, float)
+                VALUE_NOT_OF_TYPE(
+                    self.__class__.__name__, "dim_percentage", value, float
+                )
             )
-        self.store.save(self.get_key("dim_percentage"), value)
+        if not self.MIN_DIM <= value <= 1:
+            raise ValueError(
+                VALUE_NOT_IN_RANGE(
+                    self.__class__.__name__, "dim_percentage", value, self.MIN_DIM, 1
+                )
+            )
+        self.store.save(self.get_key("dim_percentage"), float(value))
 
     @property
     def direction(self) -> Direction:
@@ -51,6 +60,16 @@ class Breath(animations.normal.Normal):
     def direction(self, value: Direction):
         assert isinstance(value, Direction)
         self._direction = value
+
+    def apply(self, data: dict) -> bool:
+        changed = False
+        if (
+            "dim_percentage" in data.keys()
+            and data["dim_percentage"] != self.dim_percentage
+        ):
+            self.dim_percentage = data["dim_percentage"]
+            changed = True
+        return super().apply(data) or changed
 
     def as_dict(self) -> dict:
         return OrderedDict(
@@ -76,8 +95,8 @@ class Breath(animations.normal.Normal):
                 self.direction.value = "up"
                 if self.change_colour:
                     self._colour_selector_index = self._colour_selector_index + 1
-                return
-            colour.value = self.value
+            else:
+                colour.value = self.value
         elif self.direction.value == "up":
             if self.value is None:
                 self.value = 0.0
@@ -85,6 +104,6 @@ class Breath(animations.normal.Normal):
             if self.value >= colour.value:
                 self.value = None
                 self.direction.value = "down"
-                return
-            colour.value = self.value
+            else:
+                colour.value = self.value
         self.leds.set_all(colour.as_rgb())

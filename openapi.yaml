@@ -578,8 +578,10 @@ components:
         - type: object
           properties:
             dim_percentage:
-              type: integer
+              type: number
               format: float
+              minimum: 0.001
+              maximum: 1
     NormalAnimation:
       type: object
       properties:
