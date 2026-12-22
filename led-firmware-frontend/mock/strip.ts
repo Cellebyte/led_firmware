@@ -1,5 +1,6 @@
 /** Runs the animations of led-firmware-backend/animations and keeps the colours of the LEDs. */
-import type { Animation as AnimationEnum, RGB } from '../src/types/api';
+import type { Animation as AnimationEnum, ParticleEffect, RGB } from '../src/types/api';
+import { createEffects } from './effects.ts';
 
 export type Animation = `${AnimationEnum}`;
 
@@ -12,6 +13,10 @@ export interface AnimationOptions {
   direction?: string;
   dim_percentage?: number;
   period?: number;
+  duration?: number;
+  effect?: `${ParticleEffect}`;
+  speed?: number;
+  density?: number;
 }
 
 export interface StripState {
@@ -47,10 +52,11 @@ function colourWheel(position: number): RGB {
   return { red: (position - 170) * 3, green: 0, blue: 255 - (position - 170) * 3 };
 }
 
-export function createStrip(amount: number, state: StripState) {
+export function createStrip(amount: number, state: StripState, random: () => number = Math.random) {
   /** Red, green and blue of each LED. */
   const pixels = new Uint8Array(amount * 3);
   const colourIndex = { snake: 0, breath: 0 };
+  const effects = createEffects(pixels, state, random);
   let previous: number | null = null;
 
   function set(led: number, { red, green, blue }: RGB) {
@@ -130,6 +136,8 @@ export function createStrip(amount: number, state: StripState) {
       case 'rainbow': rainbow(now); break;
       case 'normal': fill(state.getColour('normal', 0)); break;
       case 'off': fill(BLACK); break;
+      case 'hourglass':
+      case 'particles': effects.draw(state.animation, ticks, now); break;
       default: // manual keeps the LEDs as they are
     }
   }
@@ -139,6 +147,9 @@ export function createStrip(amount: number, state: StripState) {
     set,
     fill,
     get: (led: number): RGB => ({ red: pixels[led * 3], green: pixels[led * 3 + 1], blue: pixels[led * 3 + 2] }),
+    /** Has to be called after an animation was selected. */
+    start: effects.start,
+    remaining: effects.remaining,
     /** Has to be called after the selected colours of an animation changed. */
     restartColours(animation: Animation) {
       if (animation === 'snake' || animation === 'breath') colourIndex[animation] = 0;

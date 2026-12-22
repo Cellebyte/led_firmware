@@ -57,6 +57,47 @@ describe('LedControl', () => {
     expect(page.root.querySelector('.tab small')!.textContent).toBe('in use');
   });
 
+  it('shows the time left of the hourglass and starts it over', async () => {
+    page.mount();
+    await click('.animation:nth-child(5)');
+    await page.shows('5:00');
+    const inputs = await vi.waitFor(() => {
+      const found = page.root.querySelectorAll<HTMLInputElement>('input[aria-label=Minutes], input[aria-label=Seconds]');
+      expect(Array.from(found, input => input.value)).toEqual(['5', '0']);
+      return found;
+    });
+    inputs[0].value = '0';
+    inputs[0].dispatchEvent(new Event('input'));
+    inputs[1].value = '45';
+    inputs[1].dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(page.root.querySelector<HTMLButtonElement>('[type=submit]')!.disabled).toBe(false));
+    page.root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await page.shows('0:45');
+    await click('[role=timer] ~ button');
+    await vi.waitFor(() => expect(page.changes().map(({ body }) => body)).toEqual([
+      { animation: 'hourglass' }, { duration: 45 }, { animation: 'hourglass' },
+    ]));
+    expect(page.warnings).toEqual([]);
+  });
+
+  it('switches the particle effect at once and keeps other changes', async () => {
+    page.mount();
+    await click('.animation:nth-child(6)');
+    const speed = await page.find<HTMLInputElement>('#speed');
+    speed.value = '80';
+    speed.dispatchEvent(new Event('input'));
+    await page.shows('Speed: 80 %');
+    expect(page.root.textContent).toContain('Ground');
+    await click('[aria-label=Effect] button:nth-child(3)');
+    await vi.waitFor(() => expect(page.root.querySelector('[aria-label=Effect] [aria-pressed=true]')!.textContent).toContain('Sparkler'));
+    expect(page.root.textContent).not.toContain('Ground');
+    page.root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await page.shows('Saved.');
+    expect(page.changes().map(({ body }) => body)).toEqual([
+      { animation: 'particles' }, { effect: 'sparkler' }, { speed: 80 },
+    ]);
+  });
+
   it('removes the selected colour and selects its neighbour', async () => {
     page.mount();
     await handles(3);

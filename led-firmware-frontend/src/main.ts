@@ -8,7 +8,7 @@ import '@/assets/styles/custom.scss';
 
 import { library } from '@fortawesome/fontawesome-svg-core';
 import {
-  faPlus, faPowerOff, faTrash,
+  faBowlingBall, faBurst, faDroplet, faHourglassHalf, faPlus, faPowerOff, faTrash, faWandMagicSparkles,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import routerFactory from '@/router';
@@ -20,7 +20,9 @@ import apiFactory from '@/ledFirmwareFrontend';
 
 fetchConfig().then((config) => {
   // Icons
-  library.add(faPlus, faPowerOff, faTrash);
+  library.add(
+    faBowlingBall, faBurst, faDroplet, faHourglassHalf, faPlus, faPowerOff, faTrash, faWandMagicSparkles,
+  );
 
   const api = apiFactory(config);
   const router = routerFactory(config);

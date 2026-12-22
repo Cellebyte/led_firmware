@@ -2,14 +2,18 @@
 
 Executed by test_backend.py inside of MicroPython.
 """
+import asyncio
 import os
+import random
 import sys
 import time
 
-import uasyncio
+import animations.hourglass
 from animations.breath import Breath
+from animations.hourglass import Hourglass
 from animations.normal import Normal
 from animations.off import Off
+from animations.particles import Particles
 from animations.rainbow import Rainbow
 from animations.snake import Snake
 from driver.colour_palettes import ColourPalettes
@@ -119,11 +123,110 @@ def check_rejected_updates_keep_the_state():
     assert rejects(rainbow, period=0)
 
 
+def start_hourglass(**options):
+    """Returns a function which draws the hourglass after this time in milliseconds."""
+    clock = [1000]
+    animations.hourglass.monotonic_ms = lambda: clock[0]
+    leds, hourglass = setup(Hourglass, **options)
+    hourglass.loop()
+
+    def at(milliseconds):
+        clock[0] = 1000 + milliseconds
+        hourglass.loop()
+        return lit(leds)
+
+    return hourglass, at
+
+
+def check_hourglass_is_exact():
+    hourglass, at = start_hourglass(duration=100)
+    half = LEDS // 2
+    assert at(0) == set(range(half, LEDS)) and hourglass.remaining == 100
+    sand = at(50000)
+    assert len(sand) == half and hourglass.remaining == 50
+    assert min(sand) == 0 and max(sand) < LEDS - 90
+    sand = at(99900)
+    assert sand == set(range(half - 1)) | {half} and hourglass.remaining == 1
+    assert at(100000) == set() and hourglass.remaining == 0
+    assert at(100500) == set(range(half))
+    assert at(105000) == at(200000) == set(range(half))
+    # The clock of the device starts over.
+    assert at(-5000) == set(range(half)) and hourglass.remaining == 0
+
+
+def check_hourglass_starts_over():
+    hourglass, at = start_hourglass(duration=100, direction="up")
+    assert at(0) == set(range(LEDS // 2))
+    at(30000)
+    hourglass.update({"colour_selectors": [2, 3]})
+    at(30000)
+    assert hourglass.remaining == 70
+    hourglass.update({"duration": 20})
+    at(30000)
+    at(35000)
+    assert hourglass.remaining == 15
+    hourglass.start()
+    assert hourglass.remaining == 20
+
+
+def check_particles_stay_within_their_limits():
+    for effect in Particles.EFFECTS:
+        for speed, density in ((1, 1), (50, 50), (100, 100)):
+            options = {"speed": speed, "density": density, "colour_selectors": [2]}
+            if effect != "fireworks":
+                options["effect"] = effect
+            leds, particles = setup(Particles, **options)
+            bright = 0
+            for _ in range(600):
+                particles.loop()
+                assert len(particles.particles) <= particles.MAX_PARTICLES
+                for p in particles.particles:
+                    assert isinstance(p.position, int) and isinstance(p.velocity, int)
+                bright += bool(lit(leds))
+            assert bright > 400, (effect, speed, density, bright)
+            assert all(red == blue == 0 for red, _, blue in leds.pixels[:])
+
+
+def check_switching_the_effect_starts_over():
+    leds, particles = setup(Particles, effect="pinball", density=100)
+    for _ in range(300):
+        particles.loop()
+    particles.update({"effect": "dripdrop"})
+    for _ in range(10):
+        particles.loop()
+    assert lit(leds) <= {LEDS - 1}, lit(leds)
+
+
+def check_rejected_effect_options_keep_the_state():
+    _, particles = setup(Particles)
+    assert rejects(particles, speed=80, density=0)
+    assert rejects(particles, speed=101)
+    assert rejects(particles, speed=True)
+    assert rejects(particles, density="50")
+    assert rejects(particles, effect="unknown")
+    assert rejects(particles, speed=80, direction="left")
+    assert rejects(particles, change_colour=True)
+    _, hourglass = setup(Hourglass)
+    for duration in (0, -1, 86401, 1.5, None):
+        assert rejects(hourglass, duration=duration), duration
+    assert rejects(hourglass, remaining=5)
+
+
 def writes_of(leds, loops):
     before = leds.pixels.writes
     for i in range(loops):
-        uasyncio.run(leds.loop(i))
+        asyncio.run(leds.loop(i))
     return leds.pixels.writes - before
+
+
+def check_colours_survive_conversions():
+    for red in range(0, 256, 51):
+        for green in range(0, 256, 15):
+            for blue in range(0, 256, 15):
+                colour = RGB(red, green, blue)
+                for other in (colour.as_hls(), colour.as_hsv()):
+                    difference = other.as_rgb() - colour
+                    assert all(abs(x) <= 1 for x in difference.as_tuple()), (colour, other)
 
 
 def check_only_changes_are_written():
@@ -150,7 +253,7 @@ def check_unchanged_leds_are_refreshed():
 def check_failing_animation_keeps_the_task_alive():
     leds, rainbow = setup(Rainbow)
     rainbow.store.save("rainbow.period", 0)
-    uasyncio.run(leds.loop(0))
+    asyncio.run(leds.loop(0))
     rainbow.store.save("rainbow.period", 5)
     assert writes_of(leds, 1) == 1
 
@@ -171,9 +274,13 @@ def check_speed_does_not_depend_on_the_frame_rate():
     for cls, options in (
         (Snake, {"steps": 3}),
         (Breath, {"dim_percentage": 0.02}),
+        (Particles, {"speed": 60}),
+        (Particles, {"effect": "dripdrop", "density": 100}),
+        (Particles, {"effect": "pinball"}),
     ):
         pictures = []
         for ticks in (1, 3):
+            random.seed(1)
             leds, animation = setup(cls, **options)
             leds.ticks = ticks
             for _ in range(30 // ticks):
@@ -224,7 +331,7 @@ def check_allowed_clients():
     ):
         server = HTTPServer("", "", 80, FakeHandler(), allowed_clients=allowed)
         stream = FakeStream(address)
-        uasyncio.run(server.handle_request(stream, stream))
+        asyncio.run(server.handle_request(stream, stream))
         assert stream.output.split(" ")[1] == status, (allowed, address, stream.output)
 
 

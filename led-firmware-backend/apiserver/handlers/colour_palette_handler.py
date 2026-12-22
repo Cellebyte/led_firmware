@@ -1,7 +1,7 @@
 import json
+import re
 from typing import Optional
 
-import ure
 from apiserver.handlers.base_handler import BaseHandler
 from apiserver.response import Response
 from driver.colour_palette import ColourPalette
@@ -12,7 +12,7 @@ from webserver.http import Request
 
 class ColourPaletteHandler(BaseHandler):
     paths = ["/colours", "/colours/"]
-    path_regex = ure.compile("/colours/(\d+)/?")
+    path_regex = re.compile("/colours/(\d+)/?")
     headers = {"Allow": "GET,POST,DELETE,OPTIONS"}
 
     @property

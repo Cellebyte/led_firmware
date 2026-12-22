@@ -23,7 +23,11 @@
           <h2 class="h5 mb-3">Animation: <span class="text-capitalize">{{ current }}</span></h2>
           <p v-if="current === Animation.Off">The LEDs are switched off.</p>
           <p v-else-if="current === Animation.Manual">The LEDs are set individually through the API.</p>
-          <animation-form v-else :animation="current" />
+          <template v-else>
+            <hourglass-countdown v-if="current === Animation.Hourglass" />
+            <particle-effects v-if="current === Animation.Particles" />
+            <animation-form :animation="current" />
+          </template>
         </section>
       </b-col>
     </b-row>
@@ -37,7 +41,9 @@ import {
 import { computed, onMounted, ref } from 'vue';
 import AnimationForm from '@/components/AnimationForm.vue';
 import AnimationSelector from '@/components/AnimationSelector.vue';
+import HourglassCountdown from '@/components/HourglassCountdown.vue';
 import PaletteEditor from '@/components/PaletteEditor.vue';
+import ParticleEffects from '@/components/ParticleEffects.vue';
 import { useAnimationsStore } from '@/store/modules/Animations';
 import { useColourPalettesStore } from '@/store/modules/ColourPalettes';
 import { useStatusStore } from '@/store/modules/Status';
@@ -63,6 +69,8 @@ async function load() {
 }
 
 function selectAnimation(animation: Animation) {
+  // Selecting the hourglass again would start it over, the countdown has a button for that.
+  if (animation === Animation.Hourglass && animation === current.value) return undefined;
   return status.run(() => animations.CHANGE_ANIMATION(animation));
 }
 

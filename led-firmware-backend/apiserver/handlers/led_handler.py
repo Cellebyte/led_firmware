@@ -1,7 +1,7 @@
 import json
+import re
 from typing import Optional
 
-import ure
 from apiserver.handlers.base_handler import BaseHandler
 from apiserver.response import Response
 from driver.led import LEDDriver
@@ -13,7 +13,7 @@ from webserver.http import Request
 
 class LEDHandler(BaseHandler):
     paths = ["/api/v1/leds", "/api/v1/leds/"]
-    path_regex = ure.compile("/api/v1/leds/(\d+)")
+    path_regex = re.compile("/api/v1/leds/(\d+)")
     headers = {"Allow": "GET,POST,OPTIONS"}
 
     def __init__(self, leds: LEDDriver) -> None:

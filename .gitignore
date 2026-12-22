@@ -2,3 +2,6 @@ secure.py
 .vscode/
 *.mpy
 __pycache__
+/build/
+/.venv/
+*.bin

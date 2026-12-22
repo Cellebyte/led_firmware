@@ -28,6 +28,29 @@ Tutorial:
 Download:
 [https://micropython.org/download/esp32/](https://micropython.org/download/esp32/)
 
+The Makefile installs the tools it needs into `.venv` and does this for an ESP32-WROOM:
+
+```bash
+make firmware # builds MicroPython with a ROMFS, only needed once
+make erase    # only for a new board, deletes everything on it
+make flash    # MicroPython and the code of this repository, keeps the files on the board
+make setup    # only once: main.py and secure.py
+make upload   # only the code, after every change
+```
+
+`make upload` replaces the ROMFS, a partition of the flash which only contains the compiled code.
+It is executed from there and not copied into the RAM first, which leaves about 30 KB more for everything else.
+Only `main.py`, `secure.py` and the saved state are in the normal filesystem.
+`make setup` copies the first two, see [How-To Start](#how-to-start), and removes modules of older uploads.
+Run it again after changes of these two files.
+
+The official MicroPython for the ESP32 has no ROMFS and ignores the uploaded code.
+The board definition in `micropython/LED_STRIP` adds it. `make firmware` needs Docker and downloads several gigabytes.
+Without Docker, download `micropython-led-strip` from a run of the `firmware` workflow on GitHub and unpack it into `build/`.
+
+Set the serial port if the board is not found, e.g. `make upload device=/dev/cu.usbserial-0001`.
+Turn off the `watchdog` before `make setup`, otherwise it restarts the board in between. `make upload` works with it.
+
 ## General
 
 This project is built with micropython for either the ESP8266 NodeMCU, ESP32 NodeMCU or in the future with micropython for
@@ -44,7 +67,7 @@ the Arduino Nano RP2040H.
 
 ## How-To Start
 
-The initial main file is the `main.py`.
+MicroPython starts `main.py`, which only runs `app.py`.
 From there it is separated by api objects and handling
 the http server and the led driver as well as the store module.
 It needs a `secure.py` next to it, which is not part of the repository:
@@ -66,7 +89,8 @@ The `watchdog` cannot be stopped once it runs. Leaving the program with Ctrl-C r
 
 ```tree
 led-firmware-backend
-├── main.py
+├── main.py      # starts app.py
+├── app.py       # creates and connects everything
 ├── animations   # one module per animation
 ├── apiserver    # routing and the handlers of the API
 ├── driver       # LEDs, colour palettes and the persisted state
@@ -88,6 +112,8 @@ brew install micropython
 make test # or MICROPYTHON=/path/to/micropython make test
 ```
 
+Run `make build` before to also test the content of the ROMFS.
+
 ## The Frontend
 
 ```bash
@@ -105,8 +131,8 @@ LED_DEVICE_URL=http://192.168.1.20
 The mock in `led-firmware-frontend/mock` takes its routes and validation from `openapi.yaml`. State and limits of the
 firmware are added in `backend.ts`, operations missing there are answered with an example. Its state is lost on restart.
 
-It also runs the animations and shows the LED strip at the bottom of the page. `strip.ts` is a copy of
-`led-firmware-backend/animations`, so change both.
+It also runs the animations and shows the LED strip at the bottom of the page. `strip.ts` and `effects.ts`
+are copies of `led-firmware-backend/animations`, so change both.
 
 The API client `led-firmware-frontend/src/types/api.ts` is generated from `openapi.yaml`, so do not edit it.
 Starting or building the frontend updates it, `./gen_fetch_frontend_client.sh` does it separately. Commit the result.
@@ -152,6 +178,18 @@ The `length` and the `steps` have to be smaller than the number of LEDs. The `di
 This is an animation which pulses between different colours.
 It stores up to 6 `colours` and transitions between them.
 
+### hourglass
+
+This is a timer. The sand runs through within `duration` seconds, then it blinks for 5 seconds and stays full.
+`remaining` are the seconds left. It starts over when the animation is selected or its `duration` changes.
+Several colours are layers of the sand. The `direction` is the one the sand falls in.
+
+### particles
+
+This shows one of the effects `fireworks`, `dripdrop`, `sparkler` or `pinball`, which is selected with `effect`.
+All of them use the `speed` and the `density`, both from 1 to 100, and at most 30 particles.
+The ground is at the first LED for the `direction` `up` and at the last one for `down`.
+
 ### off
 
 This shows always `RGB(0,0,0)`. The off state.
@@ -190,7 +228,7 @@ The API does not send CORS headers. Serve it and the frontend from the same orig
 
 ### Animation Object
 ```jsonc
-// animation.SUPPORTED = ["normal", "snake", "breath", "off", "manual"]
+// animation.SUPPORTED = ["snake", "normal", "breath", "rainbow", "hourglass", "particles", "off", "manual"]
 {
     "animation": "snake"
 }

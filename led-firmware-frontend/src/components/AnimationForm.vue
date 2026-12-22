@@ -24,7 +24,7 @@
             />
           </div>
           <b-form-checkbox
-            v-if="!singleColour"
+            v-if="!singleColour && form.change_colour !== undefined"
             v-model="form.change_colour"
             button
             button-variant="outline-dark"
@@ -35,6 +35,20 @@
           </b-form-checkbox>
         </b-form-group>
       </template>
+      <b-form-group v-if="form.duration !== undefined" label="Duration" class="mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <b-form-input v-model.number="minutes" type="number" min="0" max="1440" step="1" aria-label="Minutes" required />
+          <span>min</span>
+          <b-form-input v-model.number="seconds" type="number" min="0" max="59" step="1" aria-label="Seconds" required />
+          <span>s</span>
+        </div>
+      </b-form-group>
+      <b-form-group v-if="form.speed !== undefined" :label="`Speed: ${form.speed} %`" label-for="speed" class="mb-3">
+        <b-form-input id="speed" v-model.number="form.speed" type="range" min="1" max="100" />
+      </b-form-group>
+      <b-form-group v-if="form.density !== undefined" :label="`Density: ${form.density} %`" label-for="density" class="mb-3">
+        <b-form-input id="density" v-model.number="form.density" type="range" min="1" max="100" />
+      </b-form-group>
       <b-form-group v-if="form.period !== undefined" label="Period in seconds" label-for="period" class="mb-3">
         <b-form-input id="period" v-model.number="form.period" type="number" min="1" step="1" required />
       </b-form-group>
@@ -44,7 +58,7 @@
       <b-form-group v-if="form.steps !== undefined" label="LEDs moved per tick" label-for="steps" class="mb-3">
         <b-form-input id="steps" v-model.number="form.steps" type="number" min="1" step="1" required />
       </b-form-group>
-      <b-form-group v-if="form.direction !== undefined" label="Direction of travel" label-for="direction" class="mb-3">
+      <b-form-group v-if="directions.length > 0" :label="directionLabel" label-for="direction" class="mb-3">
         <b-form-select id="direction" v-model="form.direction" :options="directions" required />
       </b-form-group>
       <b-form-group
@@ -75,7 +89,9 @@ import {
 } from 'bootstrap-vue-next';
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Animation, AnimationDirection, type ColourPalette } from '@/types/api';
+import {
+  Animation, AnimationDirection, ParticleEffect, type ColourPalette,
+} from '@/types/api';
 import type { AnimationOptions } from '@/types/components';
 import ColourSwatch from '@/components/ColourSwatch.vue';
 import { useAnimationsStore } from '@/store/modules/Animations';
@@ -95,8 +111,6 @@ const form = ref<AnimationOptions | null>(null);
 const saving = ref(false);
 const message = ref<{ variant: 'success' | 'warning' | 'danger', text: string } | null>(null);
 
-const directions = [AnimationDirection.Up, AnimationDirection.Down];
-
 const saved = computed(() => animations.animationOptions[props.animation] ?? {});
 const paletteColours = computed<ColourPalette>(() => getColourPalettes.value[form.value?.palette_selector ?? 0] ?? {});
 // A selected colour stays listed after it was removed from the palette, so it can be deselected.
@@ -106,14 +120,37 @@ const choices = computed(() => {
 });
 const singleColour = computed(() => props.animation === Animation.Normal);
 
+const minutes = computed({
+  get: () => Math.floor((form.value?.duration ?? 0) / 60),
+  set: (value) => { if (form.value) form.value.duration = Number(value) * 60 + seconds.value; },
+});
+const seconds = computed({
+  get: () => (form.value?.duration ?? 0) % 60,
+  set: (value) => { if (form.value) form.value.duration = minutes.value * 60 + Number(value); },
+});
+
+const directionLabel = computed(() => (saved.value.effect ? 'Ground' : 'Direction of travel'));
+const directions = computed(() => {
+  if (form.value?.direction === undefined || saved.value.effect === ParticleEffect.Sparkler) return [];
+  if (!saved.value.effect) return [AnimationDirection.Up, AnimationDirection.Down];
+  return [
+    { value: AnimationDirection.Up, text: 'at the first LED' },
+    { value: AnimationDirection.Down, text: 'at the last LED' },
+  ];
+});
+
 const isEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+// The effect is changed by its own buttons.
+const readOnly = ['current_colour', 'effect', 'remaining'];
 // The firmware rejects updates which do not change anything, so only the changes are sent.
 const changes = computed(() => Object.fromEntries(
-  Object.entries(form.value ?? {}).filter(([key, value]) => !isEqual(value, saved.value[key as keyof AnimationOptions])),
+  Object.entries(form.value ?? {}).filter(([key, value]) => !readOnly.includes(key) && !isEqual(value, saved.value[key as keyof AnimationOptions])),
 ) as AnimationOptions);
 const hasChanges = computed(() => Object.keys(changes.value).length > 0);
-const canSave = computed(() => hasChanges.value && !saving.value && form.value?.colour_selectors?.length !== 0);
+const canSave = computed(() => (
+  hasChanges.value && !saving.value && form.value?.colour_selectors?.length !== 0 && form.value?.duration !== 0
+));
 
 function resetForm() {
   form.value = JSON.parse(JSON.stringify(saved.value));

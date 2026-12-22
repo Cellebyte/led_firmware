@@ -15,11 +15,20 @@ export enum AnimationDirection {
   Down = "down",
 }
 
+export enum ParticleEffect {
+  Fireworks = "fireworks",
+  Dripdrop = "dripdrop",
+  Sparkler = "sparkler",
+  Pinball = "pinball",
+}
+
 export enum Animation {
   Snake = "snake",
   Normal = "normal",
   Breath = "breath",
   Rainbow = "rainbow",
+  Hourglass = "hourglass",
+  Particles = "particles",
   Off = "off",
   Manual = "manual",
 }
@@ -36,7 +45,13 @@ export type PolyAnimation =
     } & BreathAnimation)
   | ({
       animation: "rainbow";
-    } & RainbowAnimation);
+    } & RainbowAnimation)
+  | ({
+      animation: "hourglass";
+    } & HourglassAnimation)
+  | ({
+      animation: "particles";
+    } & ParticleAnimation);
 
 export interface RGB {
   /**
@@ -97,6 +112,50 @@ export interface RainbowAnimation {
    */
   period?: number;
 }
+
+export interface EffectAnimation {
+  animation?: Animation;
+  /** @minItems 1 */
+  colour_selectors?: number[];
+  /** @format int32 */
+  palette_selector?: number;
+  direction?: AnimationDirection;
+}
+
+/** Starts over when the animation is selected or its duration changes */
+export type HourglassAnimation = EffectAnimation & {
+  /**
+   * Seconds until the sand has run through
+   * @format int32
+   * @min 1
+   * @max 86400
+   */
+  duration?: number;
+  /**
+   * Seconds left
+   * @format int32
+   * @min 0
+   */
+  remaining?: number;
+};
+
+/** The ground is at the first LED for the direction up and at the last one for down */
+export type ParticleAnimation = EffectAnimation & {
+  effect?: ParticleEffect;
+  /**
+   * @format int32
+   * @min 1
+   * @max 100
+   */
+  speed?: number;
+  /**
+   * Amount of particles
+   * @format int32
+   * @min 1
+   * @max 100
+   */
+  density?: number;
+};
 
 export type BreathAnimation = NormalAnimation & {
   /**

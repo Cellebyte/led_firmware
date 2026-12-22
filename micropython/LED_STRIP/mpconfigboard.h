@@ -1,0 +1,4 @@
+#define MICROPY_HW_BOARD_NAME "LED strip"
+#define MICROPY_HW_MCU_NAME "ESP32"
+
+#define MICROPY_VFS_ROM (1)

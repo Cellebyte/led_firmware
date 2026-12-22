@@ -80,30 +80,7 @@ class RGB(objects.vector.Vector):
             ).as_tuple()
         )
 
+
 class COLOURS:
-    # non-colours
     BLACK = RGB(RGB.MIN, RGB.MIN, RGB.MIN)
-    GRAY = RGB(RGB.MAX / 2, RGB.MAX / 2, RGB.MAX / 2).normalize()
-    SILVER = RGB(192, 192, 192)
-    WHITE = RGB(RGB.MAX, RGB.MAX, RGB.MAX)
-    # shades with green
-    LIME = RGB(RGB.MIN, RGB.MAX, RGB.MIN)
-    GREEN = RGB(RGB.MIN, RGB.MAX / 2, RGB.MIN).normalize()
-    # shades with red
-    RED = RGB(RGB.MAX, RGB.MIN, RGB.MIN)
-    MAROON = RGB(RGB.MAX / 2, RGB.MIN, RGB.MIN).normalize()
-    # shades with blue
-    BLUE = RGB(RGB.MIN, RGB.MIN, RGB.MAX)
-    SKYBLUE = RGB(135, 206, 235)
-    LIGHTBLUE = RGB(173, 216, 230)
-    DARKBLUE = RGB(RGB.MIN, RGB.MIN, 139)
-    NAVY = RGB(RGB.MIN, RGB.MIN, RGB.MAX / 2).normalize()
-    # without green
-    MAGENTA = RGB(RGB.MAX, 0, RGB.MAX)
     PURPLE = RGB(RGB.MAX / 2, 0, RGB.MAX / 2).normalize()
-    # without red
-    TEAL = RGB(RGB.MIN, RGB.MAX / 2, RGB.MAX / 2).normalize()
-    CYAN = RGB(RGB.MIN, RGB.MAX, RGB.MAX)
-    # without blue
-    OLIVE = RGB(RGB.MAX / 2, RGB.MAX / 2, RGB.MIN).normalize()
-    YELLOW = RGB(RGB.MAX, RGB.MAX, RGB.MIN)

@@ -1,7 +1,7 @@
 import json
+import re
 from typing import Optional
 
-import ure
 from apiserver.handlers.base_handler import BaseHandler
 from apiserver.response import Response
 from driver.led import LEDDriver
@@ -12,7 +12,7 @@ from webserver.http import Request
 
 class AnimationHandler(BaseHandler):
     paths = ["/api/v1/animation", "/api/v1/animation/"]
-    path_regex = ure.compile(
+    path_regex = re.compile(
         "/api/v1/animation/({})/?".format("|".join(Animation.SUPPORTED))
     )
     headers = {
@@ -48,6 +48,8 @@ class AnimationHandler(BaseHandler):
         try:
             animation = Animation.from_dict(json.loads(body))
             self.leds.animation = animation
+            if animation in self.leds.animations:
+                self.leds.animations[animation].start()
             return Response.from_dict(animation.as_dict(), 201)
         except (ValueError, TypeError) as e:
             return Response.from_dict(*EXCEPTION_ERROR(e))

@@ -1,7 +1,7 @@
+import asyncio
 import time
 
 import animations.base
-import uasyncio
 from machine import Pin
 from driver.custom_neopixel import CustomNeoPixel as NeoPixel
 from objects.animation import Animation
@@ -12,7 +12,7 @@ from driver.store import Store
 
 class LEDDriver:
 
-    LED_PIN = 27
+    LED_PIN = 19
     MAX_HUE = RGB.MAX
     FRAME_MS = 20
     # Animations continue from here instead of jumping after a longer pause.
@@ -84,7 +84,7 @@ class LEDDriver:
             previous = self.update_ticks(time.ticks_ms(), previous)
             await self.loop(count)
             elapsed = time.ticks_diff(time.ticks_ms(), previous)
-            await uasyncio.sleep_ms(max(5, self.FRAME_MS - elapsed))
+            await asyncio.sleep_ms(max(5, self.FRAME_MS - elapsed))
 
     def update_ticks(self, now: int, previous: int) -> int:
         """Sets the frames due since previous, returns the time they are due until."""
