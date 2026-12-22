@@ -31,13 +31,20 @@ Download:
 The Makefile installs the tools it needs into `.venv` and does this for an ESP32-WROOM:
 
 ```bash
-make erase  # only for a new board, deletes everything on it
-make flash  # MicroPython, keeps the files on the board
-make upload # the code of this repository, compiled to .mpy files
+make firmware # builds MicroPython with a ROMFS, only needed once
+make erase    # only for a new board, deletes everything on it
+make flash    # MicroPython, keeps the files on the board
+make upload   # the code of this repository
 ```
 
-`make upload` also copies `led-firmware-backend/secure.py`, see [How-To Start](#how-to-start), and restarts the board.
-Compiled modules start faster and need less memory. Only `main.py` has to stay a source file.
+`make upload` writes the compiled code into the ROMFS, a read-only part of the flash.
+It is executed from there and not copied into the RAM first, which leaves about 30 KB more for everything else.
+Only `main.py`, `secure.py` and the saved state are in the normal filesystem.
+`make upload` copies the first two, see [How-To Start](#how-to-start), removes modules of older uploads and restarts the board.
+
+The official MicroPython for the ESP32 has no ROMFS, `make upload` fails with `ROMFS is not enabled on this device` there.
+The board definition in `micropython/LED_STRIP` adds it. `make firmware` needs Docker and downloads several gigabytes.
+Without Docker, download `micropython-led-strip` from a run of the `firmware` workflow on GitHub and unpack it into `build/`.
 
 Set the serial port if the board is not found, e.g. `make upload device=/dev/cu.usbserial-0001`.
 Turn off the `watchdog` before an upload, otherwise it restarts the board in between.
@@ -58,7 +65,7 @@ the Arduino Nano RP2040H.
 
 ## How-To Start
 
-The initial main file is the `main.py`.
+MicroPython starts `main.py`, which only runs `app.py`.
 From there it is separated by api objects and handling
 the http server and the led driver as well as the store module.
 It needs a `secure.py` next to it, which is not part of the repository:
@@ -80,7 +87,8 @@ The `watchdog` cannot be stopped once it runs. Leaving the program with Ctrl-C r
 
 ```tree
 led-firmware-backend
-├── main.py
+├── main.py      # starts app.py
+├── app.py       # creates and connects everything
 ├── animations   # one module per animation
 ├── apiserver    # routing and the handlers of the API
 ├── driver       # LEDs, colour palettes and the persisted state
@@ -101,6 +109,8 @@ The tests in `led-firmware-backend-tests` run the backend with the Unix version 
 brew install micropython
 make test # or MICROPYTHON=/path/to/micropython make test
 ```
+
+Run `make build` before to also test the content of the ROMFS.
 
 ## The Frontend
 
