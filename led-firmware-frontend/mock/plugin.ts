@@ -20,6 +20,9 @@ export default function mockBackend(): Plugin {
     apply: 'serve',
     configureServer(server) {
       const backend = createMockBackend();
+      if (backend.examples.length > 0) {
+        server.config.logger.warn(`[mock] answered with examples: ${backend.examples.join(', ')}`);
+      }
 
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '').split('?')[0];
