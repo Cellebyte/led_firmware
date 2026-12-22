@@ -8,3 +8,9 @@ $link-decoration: none;
 $link-hover-decoration: underline;
 
 @import 'bootstrap/scss/bootstrap';
+
+// By default a hovered button looks like a selected one.
+.btn-outline-dark {
+  --bs-btn-hover-color: #{$dark};
+  --bs-btn-hover-bg: #e9ecef;
+}
