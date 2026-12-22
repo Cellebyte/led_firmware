@@ -5,7 +5,7 @@ import ure
 from apiserver.handlers.base_handler import BaseHandler
 from apiserver.response import Response
 from driver.led import LEDDriver
-from errors import BODY_MISSING, EXCEPTION_ERROR
+from errors import BODY_MISSING, BODY_NOT_AN_OBJECT, EXCEPTION_ERROR
 from objects.animation import Animation
 from webserver.http import Request
 
@@ -32,8 +32,11 @@ class AnimationHandler(BaseHandler):
         if not body:
             return Response.from_dict(*BODY_MISSING)
         try:
+            data = json.loads(body)
+            if not isinstance(data, dict):
+                raise ValueError(BODY_NOT_AN_OBJECT)
             return Response.from_dict(
-                self.leds.animations[animation].update(json.loads(body)).as_dict(),
+                self.leds.animations[animation].update(data).as_dict(),
                 200,
             )
         except (ValueError, TypeError) as e:
@@ -72,5 +75,5 @@ class AnimationHandler(BaseHandler):
                 elif "OPTIONS" == request.method:
                     return Response(body={}, code=200, headers=self.headers)
             except KeyError as e:
-                Response.from_dict(*EXCEPTION_ERROR(e))
+                return Response.from_dict(*EXCEPTION_ERROR(e))
         return None
