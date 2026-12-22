@@ -7,7 +7,7 @@ import uasyncio
 import ure
 
 from apiserver.response import Response
-from webserver.util import CODE_TO_MESSAGE
+from webserver.util import MESSAGES
 
 
 class Request:
@@ -191,7 +191,7 @@ class HTTPServer:
                 response = Response({"error": e.message, "code": e.code}, e.code)
             await writer.awrite(
                 "HTTP/1.1 {} {}{}".format(
-                    response.code, CODE_TO_MESSAGE(response.code), self.end_line
+                    response.code, MESSAGES.get(response.code, ""), self.end_line
                 )
             )
             for key, value in response.headers.items():
