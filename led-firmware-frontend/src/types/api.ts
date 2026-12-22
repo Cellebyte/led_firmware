@@ -24,6 +24,7 @@ export enum Animation {
   Fireworks = "fireworks",
   Dripdrop = "dripdrop",
   Sparkler = "sparkler",
+  Pinball = "pinball",
   Off = "off",
   Manual = "manual",
 }
@@ -52,6 +53,9 @@ export type PolyAnimation =
     } & ParticleAnimation)
   | ({
       animation: "sparkler";
+    } & ParticleAnimation)
+  | ({
+      animation: "pinball";
     } & ParticleAnimation);
 
 export interface RGB {

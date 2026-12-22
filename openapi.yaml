@@ -535,6 +535,7 @@ components:
         - fireworks
         - dripdrop
         - sparkler
+        - pinball
         - off
         - manual
     SnakeAnimation:
@@ -574,6 +575,7 @@ components:
           fireworks: "#/components/schemas/ParticleAnimation"
           dripdrop: "#/components/schemas/ParticleAnimation"
           sparkler: "#/components/schemas/ParticleAnimation"
+          pinball: "#/components/schemas/ParticleAnimation"
 
     RainbowAnimation:
       type: object

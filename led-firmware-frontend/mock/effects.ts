@@ -7,13 +7,14 @@
 import type { RGB } from '../src/types/api';
 import type { StripState } from './strip.ts';
 
-export type Effect = 'hourglass' | 'fireworks' | 'dripdrop' | 'sparkler';
+export type Effect = 'hourglass' | 'fireworks' | 'dripdrop' | 'sparkler' | 'pinball';
 
 export const MAX_PARTICLES = 30;
 const BLINK_SECONDS = 5;
+const BALL_SIZE = 3;
 
 interface Particle {
-  kind: 'rocket' | 'spark' | 'drop' | 'splash';
+  kind: 'rocket' | 'spark' | 'drop' | 'splash' | 'ball';
   position: number;
   /** LEDs per second. */
   velocity: number;
@@ -181,6 +182,50 @@ export function createEffects(pixels: Uint8Array, state: StripState, random: () 
     drawParticles();
   }
 
+  /** Balls of the same mass exchange their velocities when they meet. */
+  function collide(lower: Particle, upper: Particle) {
+    if (upper.position - lower.position >= BALL_SIZE || lower.velocity <= upper.velocity) return;
+    const middle = (lower.position + upper.position) / 2;
+    lower.position = middle - BALL_SIZE / 2;
+    upper.position = middle + BALL_SIZE / 2;
+    const mean = (lower.velocity + upper.velocity) / 2;
+    const difference = ((lower.velocity - upper.velocity) / 2) * 0.95;
+    lower.velocity = mean - difference;
+    upper.velocity = mean + difference;
+  }
+
+  function pinball(seconds: number) {
+    const { speed = 50, density = 50 } = state.options.pinball;
+    const gravity = (-2 * top) / (3 - 2.3 * (speed / 100)) ** 2;
+    // Fast balls pass each other within a frame, so their order has to be known before they move.
+    particles.sort((a, b) => a.position - b.position);
+    moveParticles(seconds);
+
+    const balls = particles.filter(({ fade }) => fade === 0);
+    balls.forEach((ball, index) => { if (index > 0) collide(balls[index - 1], ball); });
+    for (const ball of balls) {
+      ball.gravity = gravity;
+      if (ball.position > top) {
+        ball.position = top;
+        ball.velocity = -Math.abs(ball.velocity) * 0.9;
+      } else if (ball.position < 0) {
+        ball.position = 0;
+        ball.velocity = Math.abs(ball.velocity) * 0.8;
+        // A ball which hardly bounces anymore fades and makes room for the next one.
+        if (ball.velocity ** 2 < -2 * gravity * BALL_SIZE) Object.assign(ball, { velocity: 0, gravity: 0, fade: 1 });
+      }
+    }
+
+    pause -= seconds;
+    if (pause <= 0 && balls.length < 1 + Math.round(density * 0.09)) {
+      pause = 2 - 1.5 * (density / 100);
+      emit({
+        kind: 'ball', position: 0, velocity: Math.sqrt(-2 * gravity * top * between(0.6, 1.3)), gravity, brightness: 1, tail: BALL_SIZE - 1, colour: pickColour('pinball'),
+      });
+    }
+    drawParticles();
+  }
+
   /** Everything follows from the time, so the hourglass is exact however long a frame takes. */
   function hourglass() {
     const { duration = 1, colour_selectors: selectors = [] } = state.options.hourglass;
@@ -232,12 +277,13 @@ export function createEffects(pixels: Uint8Array, state: StripState, random: () 
     draw(effect: Effect, seconds: number, now: number) {
       time = now;
       const { direction } = state.options[effect];
-      mirrored = direction === (effect === 'fireworks' ? 'down' : 'up');
+      mirrored = direction === (effect === 'fireworks' || effect === 'pinball' ? 'down' : 'up');
       pixels.fill(0);
       switch (effect) {
         case 'fireworks': fireworks(seconds); break;
         case 'dripdrop': dripdrop(seconds); break;
         case 'sparkler': sparkler(seconds); break;
+        case 'pinball': pinball(seconds); break;
         default: hourglass();
       }
     },
