@@ -119,7 +119,27 @@ describe('effects of the mock', () => {
     expect(seen.has(0) && seen.has(431)).toBe(true);
   });
 
-  it.each(['fireworks', 'dripdrop', 'sparkler'])('shows only the selected colours and enough light for %s', (name) => {
+  it('bounces the balls between both ends and lets them come to rest', () => {
+    put('pinball', { density: 1, speed: 100 });
+    put('', { animation: 'pinball' });
+    const highest: number[] = [];
+    run(20, () => highest.push(Math.max(0, ...lit())));
+    expect(Math.max(...highest)).toBeGreaterThan(250);
+    const bounces = highest.filter((height, frame) => height < 5 && highest[frame - 1] >= 5).length;
+    expect(bounces).toBeGreaterThan(5);
+    expect(highest.slice(-500).some(height => height > 200)).toBe(true);
+  });
+
+  it('does not let balls pass each other', () => {
+    put('pinball', { density: 100, speed: 100, colour_selectors: [1, 2] });
+    put('', { animation: 'pinball' });
+    let most = 0;
+    run(20, () => { most = Math.max(most, lit().length); });
+    expect(most).toBeGreaterThan(10);
+    expect(most).toBeLessThanOrEqual(10 * 4);
+  });
+
+  it.each(['fireworks', 'dripdrop', 'sparkler', 'pinball'])('shows only the selected colours and enough light for %s', (name) => {
     put(name, { colour_selectors: [2], density: 100, speed: 1 });
     put('', { animation: name });
     let frames = 0;

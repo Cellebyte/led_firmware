@@ -39,6 +39,7 @@ const choices: { value: Animation, name: string, on?: string, off?: string, icon
   { value: Animation.Fireworks, name: 'Fireworks', icon: 'burst' },
   { value: Animation.Dripdrop, name: 'DripDrop', icon: 'droplet' },
   { value: Animation.Sparkler, name: 'Sparkler', icon: 'wand-magic-sparkles' },
+  { value: Animation.Pinball, name: 'Pinball', icon: 'bowling-ball' },
   { value: Animation.Off, name: 'Off', icon: 'power-off' },
 ];
 </script>

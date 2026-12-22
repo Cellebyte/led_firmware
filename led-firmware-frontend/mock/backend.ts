@@ -72,6 +72,7 @@ export function createMockBackend(
     fireworks: { speed: 50, density: 50, direction: 'up', ...effectOptions() },
     dripdrop: { speed: 50, density: 50, direction: 'down', ...effectOptions() },
     sparkler: { speed: 50, density: 50, ...effectOptions() },
+    pinball: { speed: 50, density: 50, direction: 'up', ...effectOptions() },
     off: {},
     manual: {},
   };

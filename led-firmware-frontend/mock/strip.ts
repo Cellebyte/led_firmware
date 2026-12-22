@@ -138,7 +138,8 @@ export function createStrip(amount: number, state: StripState, random: () => num
       case 'hourglass':
       case 'fireworks':
       case 'dripdrop':
-      case 'sparkler': effects.draw(state.animation, (ticks * FRAME_MS) / 1000, now / 1000); break;
+      case 'sparkler':
+      case 'pinball': effects.draw(state.animation, (ticks * FRAME_MS) / 1000, now / 1000); break;
       default: // manual keeps the LEDs as they are
     }
   }
