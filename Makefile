@@ -9,6 +9,9 @@ idf_version := 5.5.2
 board := LED_STRIP
 chip := esp32
 flash_offset := 0x1000
+# From ports/esp32/partitions-4MiB-romfs.csv of MicroPython. The files of the board are directly behind it.
+romfs_offset := 0x1E0000
+romfs_size := 131072
 architecture := xtensawin
 
 backend := led-firmware-backend
@@ -21,7 +24,7 @@ esptool := $(venv)/bin/esptool --chip $(chip) --baud $(baud_rate) $(if $(device)
 mpremote := $(venv)/bin/mpremote $(if $(device),connect $(device))
 secure := $(wildcard $(CURDIR)/$(backend)/secure.py)
 
-.PHONY: all build test firmware erase flash upload clean
+.PHONY: all build test firmware erase flash setup upload clean
 
 all: build
 
@@ -42,6 +45,7 @@ build: $(venv)/installed
 		$(venv)/bin/mpy-cross -march=$(architecture) -o "$$output" "$$module.py" || exit 1; \
 	done
 	$(venv)/bin/mpremote romfs --output $(romfs) build $(build)/device
+	@test $$(wc -c < $(romfs)) -le $(romfs_size) || { echo "$(romfs) is too big for its partition"; rm $(romfs); exit 1; }
 
 test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -v -s led-firmware-backend-tests
@@ -70,14 +74,18 @@ erase: $(venv)/installed
 	$(esptool) erase-flash
 
 # Keeps the files on the board.
-flash: $(venv)/installed
+flash: build
 	@test -f $(firmware) || { echo "$(firmware) is missing: run 'make firmware' or download it from GitHub, see README.md"; exit 1; }
-	$(esptool) write-flash $(flash_offset) $(firmware)
+	$(esptool) write-flash $(flash_offset) $(firmware) $(romfs_offset) $(romfs)
 
-upload: build
+# Only needed once, and after changes of main.py or secure.py.
+setup: $(venv)/installed
 	$(if $(secure),,@echo "There is no $(backend)/secure.py, the one on the board is kept.")
-	$(mpremote) romfs deploy $(romfs) + soft-reset + run remove_old_modules.py + \
-		cp $(backend)/main.py $(secure) : + reset
+	$(mpremote) run remove_old_modules.py + cp $(backend)/main.py $(secure) : + reset
+
+# Replaces only the partition with the code, the running program does not matter.
+upload: build
+	$(esptool) write-flash $(romfs_offset) $(romfs)
 
 clean:
 	rm -rf $(build)

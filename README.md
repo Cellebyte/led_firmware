@@ -33,21 +33,23 @@ The Makefile installs the tools it needs into `.venv` and does this for an ESP32
 ```bash
 make firmware # builds MicroPython with a ROMFS, only needed once
 make erase    # only for a new board, deletes everything on it
-make flash    # MicroPython, keeps the files on the board
-make upload   # the code of this repository
+make flash    # MicroPython and the code of this repository, keeps the files on the board
+make setup    # only once: main.py and secure.py
+make upload   # only the code, after every change
 ```
 
-`make upload` writes the compiled code into the ROMFS, a read-only part of the flash.
+`make upload` replaces the ROMFS, a partition of the flash which only contains the compiled code.
 It is executed from there and not copied into the RAM first, which leaves about 30 KB more for everything else.
 Only `main.py`, `secure.py` and the saved state are in the normal filesystem.
-`make upload` copies the first two, see [How-To Start](#how-to-start), removes modules of older uploads and restarts the board.
+`make setup` copies the first two, see [How-To Start](#how-to-start), and removes modules of older uploads.
+Run it again after changes of these two files.
 
-The official MicroPython for the ESP32 has no ROMFS, `make upload` fails with `ROMFS is not enabled on this device` there.
+The official MicroPython for the ESP32 has no ROMFS and ignores the uploaded code.
 The board definition in `micropython/LED_STRIP` adds it. `make firmware` needs Docker and downloads several gigabytes.
 Without Docker, download `micropython-led-strip` from a run of the `firmware` workflow on GitHub and unpack it into `build/`.
 
 Set the serial port if the board is not found, e.g. `make upload device=/dev/cu.usbserial-0001`.
-Turn off the `watchdog` before an upload, otherwise it restarts the board in between.
+Turn off the `watchdog` before `make setup`, otherwise it restarts the board in between. `make upload` works with it.
 
 ## General
 
