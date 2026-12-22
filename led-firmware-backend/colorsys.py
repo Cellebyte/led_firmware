@@ -48,7 +48,8 @@ def rgb_to_hls(r, g, b):
     if l <= 0.5:
         s = rangec / sumc
     else:
-        s = rangec / (2.0 - sumc)
+        # Not 2.0 - sumc, rounding would make this more than 1.0 for some colours.
+        s = rangec / (2.0 - maxc - minc)
     rc = (maxc - r) / rangec
     gc = (maxc - g) / rangec
     bc = (maxc - b) / rangec
@@ -75,12 +76,13 @@ def hls_to_rgb(h, l, s):
 
 def _v(m1, m2, hue):
     hue = hue % 1.0
+    # With the 32 bit floats of the ESP32 rounding could exceed m2.
     if hue < ONE_SIXTH:
-        return m1 + (m2 - m1) * hue * 6.0
+        return min(m2, m1 + (m2 - m1) * hue * 6.0)
     if hue < 0.5:
         return m2
     if hue < TWO_THIRD:
-        return m1 + (m2 - m1) * (TWO_THIRD - hue) * 6.0
+        return min(m2, m1 + (m2 - m1) * (TWO_THIRD - hue) * 6.0)
     return m1
 
 
