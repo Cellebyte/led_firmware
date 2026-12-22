@@ -3,9 +3,9 @@ name: Frontend
 on:
   push:
     branches: [main]
-    paths: ["led-firmware-frontend/**", ".github/workflows/frontend.yml"]
+    paths: ["led-firmware-frontend/**", "openapi.yaml", ".github/workflows/frontend.yml"]
   pull_request:
-    paths: ["led-firmware-frontend/**", ".github/workflows/frontend.yml"]
+    paths: ["led-firmware-frontend/**", "openapi.yaml", ".github/workflows/frontend.yml"]
 
 permissions:
   contents: read
@@ -25,6 +25,8 @@ jobs:
           cache-dependency-path: led-firmware-frontend/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run build
+      - name: Check that the generated API client is committed
+        run: git diff --exit-code -- src/types/api.ts
       - run: npm run test:unit
       - run: npm run lint
       - run: npm audit

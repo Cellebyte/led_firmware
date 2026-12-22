@@ -5,7 +5,7 @@ import { useColourPalettesStore } from '@/store/modules/ColourPalettes';
 
 const activePaletteKey = 'led_firmware_frontend_activePalette';
 
-export default function storeFactory(pinia: Pinia, api: Api) {
+export default function storeFactory(pinia: Pinia, api: Api<unknown>) {
   const animations = useAnimationsStore(pinia);
   const palettes = useColourPalettesStore(pinia);
   animations.api = api;
