@@ -1,6 +1,6 @@
 <template>
   <div>
-    <b-alert :model-value="message !== null" :variant="message?.variant">{{ message?.text }}</b-alert>
+    <b-alert :model-value="message !== null && !(message.variant === 'success' && hasChanges)" :variant="message?.variant">{{ message?.text }}</b-alert>
     <b-form v-if="form" @submit.prevent="onSubmit" @reset.prevent="onReset">
       <template v-if="form.palette_selector !== undefined">
         <b-form-group label="Colour palette" label-for="palette" class="mb-3">
@@ -13,16 +13,19 @@
           />
         </b-form-group>
         <b-form-group :label="singleColour ? 'Colour' : 'Colours'" class="mb-3">
-          <b-form-radio-group v-if="singleColour" v-model="selectedColour" name="colour">
-            <b-form-radio v-for="{ slot, colour } in choices" :key="slot" :value="slot" :aria-label="`Colour ${slot}`">
-              <colour-box :colour="colour" />
-            </b-form-radio>
-          </b-form-radio-group>
-          <b-form-checkbox-group v-else v-model="form.colour_selectors" name="colours">
-            <b-form-checkbox v-for="{ slot, colour } in choices" :key="slot" :value="slot" :aria-label="`Colour ${slot}`">
-              <colour-box :colour="colour" />
-            </b-form-checkbox>
-          </b-form-checkbox-group>
+          <div class="d-flex flex-wrap gap-3 p-1">
+            <colour-swatch
+              v-for="{ slot, colour } in choices"
+              :key="slot"
+              :label="`Colour ${slot}`"
+              :colour="colour"
+              :active="form.colour_selectors?.includes(slot)"
+              @click="toggleColour(slot)"
+            />
+          </div>
+          <b-form-checkbox v-model="form.change_colour" button button-variant="outline-dark" size="sm" class="mt-2">
+            Cycle through the colours: {{ form.change_colour ? 'on' : 'off' }}
+          </b-form-checkbox>
         </b-form-group>
       </template>
       <b-form-group v-if="form.period !== undefined" label="Period in seconds" label-for="period" class="mb-3">
@@ -53,9 +56,6 @@
           required
         />
       </b-form-group>
-      <b-form-checkbox v-if="form.change_colour !== undefined" v-model="form.change_colour" class="mb-3 text-start">
-        Cycle through the colours
-      </b-form-checkbox>
       <b-button type="submit" variant="primary" class="me-2" :disabled="!canSave">Save</b-button>
       <b-button type="reset" variant="danger" :disabled="!hasChanges">Reset</b-button>
     </b-form>
@@ -64,14 +64,13 @@
 
 <script setup lang="ts">
 import {
-  BAlert, BButton, BForm, BFormCheckbox, BFormCheckboxGroup, BFormGroup, BFormInput, BFormRadio,
-  BFormRadioGroup, BFormSelect,
+  BAlert, BButton, BForm, BFormCheckbox, BFormGroup, BFormInput, BFormSelect,
 } from 'bootstrap-vue-next';
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { Animation, AnimationDirection, type ColourPalette } from '@/types/api';
 import type { AnimationOptions } from '@/types/components';
-import ColourBox from '@/components/ColourBox.vue';
+import ColourSwatch from '@/components/ColourSwatch.vue';
 import { useAnimationsStore } from '@/store/modules/Animations';
 import { useColourPalettesStore } from '@/store/modules/ColourPalettes';
 import { describeError, useStatusStore } from '@/store/modules/Status';
@@ -99,12 +98,6 @@ const choices = computed(() => {
   return [...slots].sort((a, b) => a - b).map(slot => ({ slot, colour: paletteColours.value[slot] }));
 });
 const singleColour = computed(() => props.animation === Animation.Normal);
-const selectedColour = computed({
-  get: () => form.value?.colour_selectors?.[0],
-  set: (slot) => {
-    if (form.value && slot !== undefined) form.value.colour_selectors = [slot];
-  },
-});
 
 const isEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -124,6 +117,19 @@ async function load(animation: Animation) {
   message.value = null;
   const loaded = await status.run(() => animations.FETCH_ANIMATION_OPTIONS(animation));
   if (loaded && animation === props.animation) resetForm();
+}
+
+function toggleColour(slot: number) {
+  if (!form.value) return;
+  const selected = form.value.colour_selectors ?? [];
+  if (singleColour.value) {
+    form.value.colour_selectors = [slot];
+  } else if (!selected.includes(slot)) {
+    form.value.colour_selectors = [...selected, slot];
+  } else if (selected.length > 1) {
+    // The device needs at least one colour, so the last one stays selected.
+    form.value.colour_selectors = selected.filter(other => other !== slot);
+  }
 }
 
 function onPaletteChange() {

@@ -52,15 +52,40 @@ describe('AnimationForm', () => {
     expect((await page.find<HTMLInputElement>('#length')).value).toBe('432');
   });
 
+  const swatches = () => Array.from(page.root.querySelectorAll<HTMLElement>('.swatch'));
+  const selected = () => swatches().map(swatch => swatch.getAttribute('aria-pressed') === 'true');
+
+  it('toggles colours but keeps at least one', async () => {
+    await vi.waitFor(() => expect(selected()).toEqual([true, false, false]));
+    swatches()[2].click();
+    await nextTick();
+    expect(selected()).toEqual([true, false, true]);
+    swatches()[0].click();
+    swatches()[2].click();
+    await nextTick();
+    expect(selected()).toEqual([false, false, true]);
+    submit();
+    await page.shows('Saved.');
+    expect(updates()).toEqual([{ colour_selectors: [3] }]);
+  });
+
+  it('selects one colour only for the normal animation', async () => {
+    animation.value = Animation.Normal;
+    await vi.waitFor(() => expect(page.root.querySelector('#length')).toBeNull());
+    await vi.waitFor(() => expect(selected()).toEqual([true, false, false]));
+    swatches()[1].click();
+    await nextTick();
+    expect(selected()).toEqual([false, true, false]);
+  });
+
   it('selects colours which exist when the palette is changed', async () => {
-    await vi.waitFor(() => expect(page.root.querySelectorAll('[name=colours]')).toHaveLength(3));
-    page.root.querySelectorAll<HTMLInputElement>('[name=colours]')[2].click();
-    page.root.querySelectorAll<HTMLInputElement>('[name=colours]')[0].click();
+    await vi.waitFor(() => expect(swatches()).toHaveLength(3));
+    swatches()[2].click();
+    swatches()[0].click();
     const select = await page.find<HTMLSelectElement>('#palette');
     select.selectedIndex = 2;
     select.dispatchEvent(new Event('change'));
-    await vi.waitFor(() => expect(page.root.querySelectorAll('[name=colours]')).toHaveLength(2));
-    await nextTick();
+    await vi.waitFor(() => expect(selected()).toEqual([true, false]));
     submit();
     await page.shows('Saved.');
     expect(updates()).toEqual([{ palette_selector: 3 }]);

@@ -44,7 +44,7 @@ describe('LedControl', () => {
     await page.shows('Internal Server Error');
     await page.find('.tab');
     expect(page.root.textContent).not.toContain('This palette is empty');
-    expect(page.root.querySelector('.swatch')).toBeNull();
+    expect(page.root.querySelector('.swatches')).toBeNull();
   });
 
   it('starts the selected animation, highlights it and shows its options', async () => {
