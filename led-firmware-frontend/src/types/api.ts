@@ -75,25 +75,41 @@ export interface AnimationObject {
 }
 
 export type SnakeAnimation = NormalAnimation & {
-  /** @format int32 */
+  /**
+   * Has to be smaller than the number of LEDs
+   * @format int32
+   * @min 1
+   */
   length?: number;
-  /** @format int32 */
+  /**
+   * Has to be smaller than the number of LEDs
+   * @format int32
+   * @min 1
+   */
   steps?: number;
   direction?: AnimationDirection;
 };
 
 export interface RainbowAnimation {
-  /** @format int32 */
+  /**
+   * @format int32
+   * @min 1
+   */
   period?: number;
 }
 
 export type BreathAnimation = NormalAnimation & {
-  /** @format float */
+  /**
+   * @format float
+   * @min 0.001
+   * @max 1
+   */
   dim_percentage?: number;
 };
 
 export interface NormalAnimation {
   animation?: Animation;
+  /** @minItems 1 */
   colour_selectors?: number[];
   /** @format int32 */
   palette_selector?: number;
