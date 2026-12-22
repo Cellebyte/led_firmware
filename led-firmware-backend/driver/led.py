@@ -1,7 +1,7 @@
+import asyncio
 import time
 
 import animations.base
-import uasyncio
 from machine import Pin
 from driver.custom_neopixel import CustomNeoPixel as NeoPixel
 from objects.animation import Animation
@@ -84,7 +84,7 @@ class LEDDriver:
             previous = self.update_ticks(time.ticks_ms(), previous)
             await self.loop(count)
             elapsed = time.ticks_diff(time.ticks_ms(), previous)
-            await uasyncio.sleep_ms(max(5, self.FRAME_MS - elapsed))
+            await asyncio.sleep_ms(max(5, self.FRAME_MS - elapsed))
 
     def update_ticks(self, now: int, previous: int) -> int:
         """Sets the frames due since previous, returns the time they are due until."""

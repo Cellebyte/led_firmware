@@ -12,9 +12,10 @@ except ImportError:
     pass
 
 # import machine
+import asyncio
+
 import micropython
 import secure
-import uasyncio
 
 from animations.manual import Manual
 from animations.off import Off
@@ -81,18 +82,18 @@ def run():
                 # Cannot be stopped anymore, not even by leaving the program.
                 print("watchdog enabled")
                 led_driver.watchdog = WDT(timeout=WATCHDOG_MS)
-            uasyncio.create_task(led_driver.start())
-            uasyncio.create_task(store.start())
-            uasyncio.create_task(http_server.keep_connected())
+            asyncio.create_task(led_driver.start())
+            asyncio.create_task(store.start())
+            asyncio.create_task(http_server.keep_connected())
             await http_server.start()
             while True:
-                await uasyncio.sleep_ms(10_000)
+                await asyncio.sleep_ms(10_000)
 
         try:
-            uasyncio.run(main(http_server, led_driver))
+            asyncio.run(main(http_server, led_driver))
         except KeyboardInterrupt:
             print("closing")
         finally:
-            loop = uasyncio.get_event_loop()
+            loop = asyncio.get_event_loop()
             loop.stop()
             loop.close()

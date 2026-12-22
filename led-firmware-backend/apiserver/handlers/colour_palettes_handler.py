@@ -1,6 +1,6 @@
+import re
 from typing import Optional
 
-import ure
 from apiserver.handlers.base_handler import BaseHandler
 from apiserver.handlers.colour_palette_handler import ColourPaletteHandler
 from apiserver.response import Response
@@ -10,7 +10,7 @@ from webserver.http import Request
 
 class ColourPalettesHandler(BaseHandler):
     paths = ["/api/v1/palettes", "/api/v1/palettes/"]
-    path_regex = ure.compile("/api/v1/palettes/(\d+)(/.+$)?")
+    path_regex = re.compile("/api/v1/palettes/(\d+)(/.+$)?")
     colour_palette_handler = ColourPaletteHandler()
 
     def __init__(self, colour_palettes: ColourPalettes) -> None:
