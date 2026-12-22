@@ -6,7 +6,7 @@ directories :=
 device := /dev/ttyUSB0
 baud_rate := 115200
 architecture := xtensa
-.PHONY: all clean
+.PHONY: all clean test
 
 all: build
 
@@ -14,6 +14,9 @@ build: $(mpy_files)
 %.mpy: %.py
 	@echo "Compile $< to $@"
 	mpy-cross -march=${architecture} -v $<
+
+test:
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -v -s led-firmware-backend-tests
 
 upload: upload_py
 upload_py: 

@@ -79,6 +79,15 @@ The animations advance in ticks of 20 milliseconds. A tick which could not be di
 
 The LEDs start without waiting for the WLAN. The connection is established and restored in the background.
 
+## Tests
+
+The tests in `led-firmware-backend-tests` run the backend with the Unix version of MicroPython and stubs for the hardware.
+
+```bash
+brew install micropython
+make test # or MICROPYTHON=/path/to/micropython make test
+```
+
 ## The Store Module
 
 `driver.store.Store` is handling all the state keeping between reboots.
