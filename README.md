@@ -28,6 +28,20 @@ Tutorial:
 Download:
 [https://micropython.org/download/esp32/](https://micropython.org/download/esp32/)
 
+The Makefile installs the tools it needs into `.venv` and does this for an ESP32-WROOM:
+
+```bash
+make erase  # only for a new board, deletes everything on it
+make flash  # MicroPython, keeps the files on the board
+make upload # the code of this repository, compiled to .mpy files
+```
+
+`make upload` also copies `led-firmware-backend/secure.py`, see [How-To Start](#how-to-start), and restarts the board.
+Compiled modules start faster and need less memory. Only `main.py` has to stay a source file.
+
+Set the serial port if the board is not found, e.g. `make upload device=/dev/cu.usbserial-0001`.
+Turn off the `watchdog` before an upload, otherwise it restarts the board in between.
+
 ## General
 
 This project is built with micropython for either the ESP8266 NodeMCU, ESP32 NodeMCU or in the future with micropython for
