@@ -65,6 +65,8 @@ led-firmware-backend
 └── webserver    # HTTP server and WLAN connection
 ```
 
+The LEDs start without waiting for the WLAN. The connection is established and restored in the background.
+
 ## The Store Module
 
 `driver.store.Store` is handling all the state keeping between reboots.

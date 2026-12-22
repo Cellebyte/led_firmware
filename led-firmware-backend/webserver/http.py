@@ -1,6 +1,5 @@
 # from driver.util import gc_info
 import gc
-import time
 from typing import Optional
 
 import network
@@ -38,6 +37,8 @@ class HTTPServer:
     max_header_size = 2048
     max_body_size = 512
     request_timeout_ms = 5000
+    wlan_check_ms = 1000
+    wlan_retry_ms = 10000
     http_proto_regex = ure.compile(
         "^(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE)\s(.*?)\sHTTP\/1\.1$"
     )
@@ -57,9 +58,6 @@ class HTTPServer:
     def __enter__(self):
         self.wlan = network.WLAN(network.STA_IF)
         self.wlan.active(True)
-        print("connecting to network...")
-        self.reconnect()
-        print("network config:", self.wlan.ifconfig())
         return self
 
     def __exit__(self, *_):
@@ -68,12 +66,23 @@ class HTTPServer:
 
         return False
 
-    def reconnect(self):
-        if self.wlan is not None:
-            while not self.wlan.isconnected():
-                self.wlan.connect(self.essid, self.password)
-                time.sleep(10)
-        return
+    async def keep_connected(self):
+        connected = False
+        while True:
+            if self.wlan.isconnected():
+                if not connected:
+                    print("network config:", self.wlan.ifconfig())
+                connected = True
+                await uasyncio.sleep_ms(self.wlan_check_ms)
+            else:
+                connected = False
+                print("connecting to network...")
+                try:
+                    self.wlan.connect(self.essid, self.password)
+                except OSError as e:
+                    # Raised while a previous attempt is still in progress.
+                    print("network:", repr(e))
+                await uasyncio.sleep_ms(self.wlan_retry_ms)
 
     def parse_request(self, request):
         splitted = request.split("{}{}".format(self.end_line, self.end_line), 1)
@@ -155,7 +164,6 @@ class HTTPServer:
     async def handle_request(self, reader, writer):
         rejected = False
         try:
-            self.reconnect()
             try:
                 request = await uasyncio.wait_for_ms(
                     self.read_request(reader), self.request_timeout_ms
