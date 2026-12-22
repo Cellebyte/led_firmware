@@ -14,6 +14,9 @@ class LEDDriver:
 
     LED_PIN = 27
     MAX_HUE = RGB.MAX
+    # Unchanged LEDs are refreshed, as the strip may lose power on its own.
+    REFRESH_MS = 1000
+
     class ChannelMode:
         RGB = 0
         GRB = 1
@@ -27,6 +30,7 @@ class LEDDriver:
         self.debug = debug
         self.channel_mode = channel_mode
         self.animations = {}
+        self.last_write = time.ticks_ms()
 
     @property
     def len_leds(self) -> int:
@@ -55,6 +59,12 @@ class LEDDriver:
         # Needed due to datasheet of WS2815
         self.pin.off()
         time.sleep_us(300)
+        self.last_write = time.ticks_ms()
+
+    def write_changes(self):
+        age = time.ticks_diff(time.ticks_ms(), self.last_write)
+        if self.pixels.changed or age >= self.REFRESH_MS:
+            self.write()
 
     async def start(self):
         count = 0
@@ -87,7 +97,7 @@ class LEDDriver:
     async def loop(self, count):
         try:
             self.animations[self.animation].loop()
-            self.write()
+            self.write_changes()
         except KeyError:
             if count % 30 == 0:
                 print(

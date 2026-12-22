@@ -4,6 +4,22 @@ from neopixel import NeoPixel
 
 
 class CustomNeoPixel(NeoPixel):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.changed = True
+        self.fill_colour = None
+
+    def fill(self, v: tuple[int, int, int]):
+        if v == self.fill_colour:
+            return
+        super().fill(v)
+        self.fill_colour = v
+        self.changed = True
+
+    def write(self):
+        super().write()
+        self.changed = False
+
     def __setitem__(
         self,
         i: Union[int, slice],
@@ -12,6 +28,8 @@ class CustomNeoPixel(NeoPixel):
             tuple[int, int, int],
         ],
     ):
+        self.changed = True
+        self.fill_colour = None
         if isinstance(i, slice):
             start, stop, step = i.indices(self.n)
             for val_i, in_i in enumerate(range(start, stop, step)):
