@@ -71,8 +71,9 @@ The LEDs start without waiting for the WLAN. The connection is established and r
 
 `driver.store.Store` is handling all the state keeping between reboots.
 This keeps the colours and necessary data from the animations persisted onto the Microcontroller.
-It does that by reading every 240 ticks the json file and comparing it with the current state.
-If the state changed it dumps it back to disk. This is working as redisdump.
+If the state changed it dumps it to disk at most every 5 seconds. This is working as redisdump.
+The state is written to `state.json.tmp` first and then renamed, so losing power while writing keeps the previous state.
+A corrupt `state.json` is ignored and replaced with the defaults.
 
 ## The LEDDriver
 

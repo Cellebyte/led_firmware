@@ -8,6 +8,8 @@ def IS_REQUIRED(name: str) -> str:
 PUT_NOT_USEFUL = "Nothing useful provided for update!"
 IMPLEMENTATION_NEEDED = "This function needs to be implemented by a Child Animation"
 MISSING_STATE_FILE = "Cannot find state file {}"
+CORRUPT_STATE_FILE = "Ignoring corrupt state file {}"
+STATE_NOT_STORED = "Cannot store state {}"
 ALL_UNSUPPORTED = ({"error": "All not supported.", "code": 501}, 501)
 BODY_NOT_AN_OBJECT = "Body needs to be a JSON object!"
 INTERNAL_ERROR = {"error": "Internal Server Error", "code": 500}, 500
