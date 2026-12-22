@@ -102,7 +102,8 @@ To use a real device set its address in `led-firmware-frontend/.env.local` and s
 LED_DEVICE_URL=http://192.168.1.20
 ```
 
-The mock lives in `led-firmware-frontend/mock`. Its state is lost on restart.
+The mock in `led-firmware-frontend/mock` takes its routes and validation from `openapi.yaml`. State and limits of the
+firmware are added in `backend.ts`, operations missing there are answered with an example. Its state is lost on restart.
 
 The API client `led-firmware-frontend/src/types/api.ts` is generated from `openapi.yaml`, so do not edit it.
 Starting or building the frontend updates it, `./gen_fetch_frontend_client.sh` does it separately. Commit the result.
