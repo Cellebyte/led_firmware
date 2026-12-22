@@ -2,13 +2,13 @@
 
 Executed by test_backend.py inside of MicroPython.
 """
+import asyncio
 import os
 import random
 import sys
 import time
 
 import animations.hourglass
-import uasyncio
 from animations.breath import Breath
 from animations.hourglass import Hourglass
 from animations.normal import Normal
@@ -215,7 +215,7 @@ def check_rejected_effect_options_keep_the_state():
 def writes_of(leds, loops):
     before = leds.pixels.writes
     for i in range(loops):
-        uasyncio.run(leds.loop(i))
+        asyncio.run(leds.loop(i))
     return leds.pixels.writes - before
 
 
@@ -253,7 +253,7 @@ def check_unchanged_leds_are_refreshed():
 def check_failing_animation_keeps_the_task_alive():
     leds, rainbow = setup(Rainbow)
     rainbow.store.save("rainbow.period", 0)
-    uasyncio.run(leds.loop(0))
+    asyncio.run(leds.loop(0))
     rainbow.store.save("rainbow.period", 5)
     assert writes_of(leds, 1) == 1
 
@@ -331,7 +331,7 @@ def check_allowed_clients():
     ):
         server = HTTPServer("", "", 80, FakeHandler(), allowed_clients=allowed)
         stream = FakeStream(address)
-        uasyncio.run(server.handle_request(stream, stream))
+        asyncio.run(server.handle_request(stream, stream))
         assert stream.output.split(" ")[1] == status, (allowed, address, stream.output)
 
 

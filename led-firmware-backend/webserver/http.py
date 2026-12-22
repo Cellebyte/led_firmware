@@ -1,10 +1,10 @@
 # from driver.util import gc_info
+import asyncio
 import gc
+import re
 from typing import Optional
 
 import network
-import uasyncio
-import ure
 
 from apiserver.response import Response
 from webserver.util import MESSAGES
@@ -39,7 +39,7 @@ class HTTPServer:
     request_timeout_ms = 5000
     wlan_check_ms = 1000
     wlan_retry_ms = 10000
-    http_proto_regex = ure.compile(
+    http_proto_regex = re.compile(
         "^(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE)\s(.*?)\sHTTP\/1\.1$"
     )
 
@@ -55,7 +55,7 @@ class HTTPServer:
         self.allowed_clients = allowed_clients
 
     def start(self):
-        return uasyncio.start_server(
+        return asyncio.start_server(
             self.handle_request, "0.0.0.0", self.port, backlog=self.backlog
         )
 
@@ -77,7 +77,7 @@ class HTTPServer:
                 if not connected:
                     print("network config:", self.wlan.ifconfig())
                 connected = True
-                await uasyncio.sleep_ms(self.wlan_check_ms)
+                await asyncio.sleep_ms(self.wlan_check_ms)
             else:
                 connected = False
                 print("connecting to network...")
@@ -86,7 +86,7 @@ class HTTPServer:
                 except OSError as e:
                     # Raised while a previous attempt is still in progress.
                     print("network:", repr(e))
-                await uasyncio.sleep_ms(self.wlan_retry_ms)
+                await asyncio.sleep_ms(self.wlan_retry_ms)
 
     def parse_request(self, request):
         splitted = request.split("{}{}".format(self.end_line, self.end_line), 1)
@@ -167,9 +167,9 @@ class HTTPServer:
         # may never see the error response.
         try:
             for _ in range(16):
-                if not await uasyncio.wait_for_ms(reader.read(512), 100):
+                if not await asyncio.wait_for_ms(reader.read(512), 100):
                     return
-        except uasyncio.TimeoutError:
+        except asyncio.TimeoutError:
             pass
 
     async def handle_request(self, reader, writer):
@@ -177,14 +177,14 @@ class HTTPServer:
         try:
             try:
                 self.check_client(writer)
-                request = await uasyncio.wait_for_ms(
+                request = await asyncio.wait_for_ms(
                     self.read_request(reader), self.request_timeout_ms
                 )
                 response = self.handler.handle(request)
                 if request is not None:
                     # Headers may contain credentials and are not logged.
                     print(request.method, request.path, response.code)
-            except uasyncio.TimeoutError:
+            except asyncio.TimeoutError:
                 response = Response({"error": "Request Timeout", "code": 408}, 408)
             except RequestError as e:
                 rejected = True
@@ -203,7 +203,7 @@ class HTTPServer:
             if rejected:
                 await self.discard_input(reader)
             gc.collect()
-            await uasyncio.sleep_ms(5)
+            await asyncio.sleep_ms(5)
         except OSError as e:
             print(e)
         finally:

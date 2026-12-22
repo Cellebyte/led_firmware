@@ -1,9 +1,9 @@
+import asyncio
 import json
 import os
 from collections import OrderedDict
 from typing import Any
 
-import uasyncio
 from errors import CORRUPT_STATE_FILE, MISSING_STATE_FILE, STATE_NOT_STORED
 
 
@@ -30,7 +30,7 @@ class Store:
     async def start(self):
         while True:
             self.store_changes()
-            await uasyncio.sleep_ms(self.interval_ms)
+            await asyncio.sleep_ms(self.interval_ms)
 
     def save(self, key: str, objects: Any):
         if isinstance(objects, OrderedDict):
