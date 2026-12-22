@@ -34,6 +34,7 @@ class LEDDriver:
         self.channel_mode = channel_mode
         self.animations = {}
         self.last_write = time.ticks_ms()
+        self.watchdog = None
         # Number of frames an animation has to advance in its loop().
         self.ticks = 1
 
@@ -75,6 +76,8 @@ class LEDDriver:
         count = 0
         previous = time.ticks_ms()
         while True:
+            if self.watchdog is not None:
+                self.watchdog.feed()
             count += 1
             if count >= 60:
                 count = 0

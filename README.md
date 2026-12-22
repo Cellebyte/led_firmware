@@ -52,7 +52,12 @@ It needs a `secure.py` next to it, which is not part of the repository:
 ```python
 wlan = "<ssid>"
 password = "<password>"
+
+# Optional: restart the device if it hangs for 8 seconds.
+watchdog = True
 ```
+
+The `watchdog` cannot be stopped once it runs. Leaving the program with Ctrl-C restarts the device, so keep it off during development.
 
 ```tree
 led-firmware-backend
