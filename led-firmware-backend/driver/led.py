@@ -27,7 +27,7 @@ class LEDDriver:
     def __init__(self, leds, meters, store, debug=False, channel_mode=ChannelMode.RGB) -> None:
         self.pin = Pin(self.LED_PIN, Pin.OUT)
         self.pixels = NeoPixel(
-            self.pin, int(round(leds * meters)), timing=(300, 1090, 1090, 320)
+            self.pin, round(leds * meters), timing=(300, 1090, 1090, 320)
         )
         self.store: Store = store
         self.debug = debug
@@ -121,11 +121,9 @@ class LEDDriver:
         except KeyError:
             if count % 30 == 0:
                 print(
-                    "{}('{}') is not implemented".format(
-                        self.animation.__class__.__name__, self.animation.value
+                    f"{self.animation.__class__.__name__}('{self.animation.value}') is not implemented"
                     )
-                )
         except Exception as e:
             # Keep the task alive, so another animation can still be selected.
             if count % 30 == 0:
-                print("Animation failed: {}".format(repr(e)))
+                print(f"Animation failed: {repr(e)}")

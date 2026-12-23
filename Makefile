@@ -1,5 +1,5 @@
 # Serial port of the board, e.g. /dev/ttyUSB0. It is detected if this is empty.
-device ?=
+device ?= /dev/ttyUSB0
 baud_rate := 460800
 
 micropython_version := 1.29.0
