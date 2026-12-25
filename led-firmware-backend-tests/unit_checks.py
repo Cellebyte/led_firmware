@@ -142,16 +142,35 @@ def check_hourglass_is_exact():
     hourglass, at = start_hourglass(duration=100)
     half = LEDS // 2
     assert at(0) == set(range(half, LEDS)) and hourglass.remaining == 100
-    sand = at(50000)
-    assert len(sand) == half and hourglass.remaining == 50
-    assert min(sand) == 0 and max(sand) < LEDS - 90
-    sand = at(99900)
-    assert sand == set(range(half - 1)) | {half} and hourglass.remaining == 1
+    # Three grains are falling, the waiting ones have not moved and left a gap.
+    assert at(50000) == set(range(106)) | {124, 269, 324} | set(range(325, LEDS))
+    assert hourglass.remaining == 50
+    assert at(99900) == set(range(half - 1)) | {257} and hourglass.remaining == 1
     assert at(100000) == set() and hourglass.remaining == 0
     assert at(100500) == set(range(half))
     assert at(105000) == at(200000) == set(range(half))
     # The clock of the device starts over.
     assert at(-5000) == set(range(half)) and hourglass.remaining == 0
+
+
+def check_hourglass_drains_from_the_middle():
+    for direction in ("down", "up"):
+        _, at = start_hourglass(duration=400, direction=direction)
+        heights = [LEDS - 1 - i if direction == "up" else i for i in range(LEDS)]
+        waiting = LEDS // 2
+        for milliseconds in range(0, 400000, 1700):
+            sand = {heights[i] for i in at(milliseconds)}
+            assert len(sand) == LEDS // 2, milliseconds
+            # At most one grain is on its way, everything else rests at one of the ends.
+            top = LEDS
+            while top - 1 in sand:
+                top -= 1
+            bottom = 0
+            while bottom in sand:
+                bottom += 1
+            assert LEDS - top + bottom >= LEDS // 2 - 1, milliseconds
+            assert top >= waiting, milliseconds
+            waiting = top
 
 
 def check_hourglass_starts_over():

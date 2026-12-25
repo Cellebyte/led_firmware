@@ -183,7 +183,7 @@ Its colours come from a [colour palette](#colour-palettes). With `change_colour`
 
 This is a timer. The sand runs through within `duration` seconds, then it blinks for 5 seconds and stays full.
 `remaining` are the seconds left. It starts over when the animation is selected or its `duration` changes.
-Several colours are layers of the sand. The `direction` is the one the sand falls in.
+The grain next to the middle falls first, the others wait where they are. Several colours are layers of the sand. The `direction` is the one the sand falls in.
 
 ### particles
 
