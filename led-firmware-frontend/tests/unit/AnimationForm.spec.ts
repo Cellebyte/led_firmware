@@ -84,13 +84,33 @@ describe('AnimationForm', () => {
     await vi.waitFor(() => expect(swatches()).toHaveLength(3));
     swatches()[2].click();
     swatches()[0].click();
-    const select = await page.find<HTMLSelectElement>('#palette');
-    select.selectedIndex = 2;
-    select.dispatchEvent(new Event('change'));
+    const palette = await page.find('.tab:nth-child(3)');
+    expect(palette.querySelectorAll('.preview span')).toHaveLength(2);
+    palette.click();
     await vi.waitFor(() => expect(selected()).toEqual([true, false]));
     submit();
     await page.shows('Saved.');
     expect(updates()).toEqual([{ palette_selector: 3 }]);
+  });
+
+  it('either shows all colours of the snake at once or cycles through them', async () => {
+    const click = (text: string) => Array.from(page.root.querySelectorAll('label'))
+      .find(label => label.textContent!.includes(text))!.click();
+    await page.shows('Cycle through the colours: off');
+    click('Cycle through the colours');
+    await page.shows('Cycle through the colours: on');
+    click('All colours at once');
+    await page.shows('All colours at once: on');
+    await page.shows('Cycle through the colours: off');
+    submit();
+    await page.shows('Saved.');
+    click('Cycle through the colours');
+    await page.shows('Cycle through the colours: on');
+    await page.shows('All colours at once: off');
+    submit();
+    await vi.waitFor(() => expect(updates()).toEqual([
+      { all_colours: true }, { all_colours: false, change_colour: true },
+    ]));
   });
 
   it('warns when the device accepts an update without applying it', async () => {
