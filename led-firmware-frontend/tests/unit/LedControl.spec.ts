@@ -113,7 +113,7 @@ describe('LedControl', () => {
     page.mount();
     await click('.tab:nth-child(4)');
     await handles(1);
-    expect(page.root.querySelector<HTMLButtonElement>('.card .btn-outline-danger')!.disabled).toBe(true);
+    expect((await page.find<HTMLButtonElement>('.card .btn-outline-danger')).disabled).toBe(true);
     for (let amount = 2; amount <= 7; amount += 1) {
       await click('.swatch.add');
       await page.shows(`${amount} of 7 colours`);

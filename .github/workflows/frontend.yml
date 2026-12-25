@@ -3,9 +3,9 @@ name: Frontend
 on:
   push:
     branches: [main]
-    paths: ["led-firmware-frontend/**", "openapi.yaml", ".github/workflows/frontend.yml"]
+    paths: ["led-firmware-frontend/**", "led-firmware-backend/**", "openapi.yaml", ".github/workflows/frontend.yml"]
   pull_request:
-    paths: ["led-firmware-frontend/**", "openapi.yaml", ".github/workflows/frontend.yml"]
+    paths: ["led-firmware-frontend/**", "led-firmware-backend/**", "openapi.yaml", ".github/workflows/frontend.yml"]
 
 permissions:
   contents: read

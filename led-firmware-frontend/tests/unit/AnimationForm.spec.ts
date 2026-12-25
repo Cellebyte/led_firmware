@@ -46,10 +46,10 @@ describe('AnimationForm', () => {
   });
 
   it('keeps the input and shows the reason when the backend rejects it', async () => {
-    await enter('#length', '432');
+    await enter('#length', '416');
     submit();
-    await page.shows('Snake length `432` not in 1 - 431');
-    expect((await page.find<HTMLInputElement>('#length')).value).toBe('432');
+    await page.shows('Snake length `416` not in 1 - 415');
+    expect((await page.find<HTMLInputElement>('#length')).value).toBe('416');
   });
 
   const swatches = () => Array.from(page.root.querySelectorAll<HTMLElement>('.swatch'));

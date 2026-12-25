@@ -119,20 +119,21 @@ Run `make build` before to also test the content of the ROMFS.
 ```bash
 cd led-firmware-frontend
 npm install
-npm run dev:mock # http://localhost:8181 with an in-memory mock of the API, no device needed
+npm run dev # http://localhost:8181 with a simulated device
 ```
 
-To use a real device set its address in `led-firmware-frontend/.env.local` and start `npm run dev`:
+To use a real device set its address in `led-firmware-frontend/.env.local`. `npm run dev:mock` still simulates one then.
 
 ```bash
 LED_DEVICE_URL=http://192.168.1.20
 ```
 
-The mock in `led-firmware-frontend/mock` takes its routes and validation from `openapi.yaml`. State and limits of the
-firmware are added in `backend.ts`, operations missing there are answered with an example. Its state is lost on restart.
+The simulated device in `led-firmware-frontend/mock` runs `led-firmware-backend` with MicroPython for WebAssembly
+and shows the LED strip at the bottom of the page. Only the hardware is replaced, see `mock/device`.
+It restarts with its saved state when a Python file changes. The state is lost when the dev server stops.
+It does not show how fast the ESP32 is or whether its memory is sufficient.
 
-It also runs the animations and shows the LED strip at the bottom of the page. `strip.ts` and `effects.ts`
-are copies of `led-firmware-backend/animations`, so change both.
+Keep the version of `@micropython/micropython-webassembly-pyscript` the same as `micropython_version` in the `Makefile`.
 
 The API client `led-firmware-frontend/src/types/api.ts` is generated from `openapi.yaml`, so do not edit it.
 Starting or building the frontend updates it, `./gen_fetch_frontend_client.sh` does it separately. Commit the result.
