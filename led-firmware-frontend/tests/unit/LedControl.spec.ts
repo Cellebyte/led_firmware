@@ -112,10 +112,58 @@ describe('LedControl', () => {
   it('shows the hex code of the selected colour', async () => {
     page.mount();
     await handles(3);
-    const code = await page.find('[aria-label="Hex code"]');
-    expect(code.textContent).toBe('#800080');
+    const code = await page.find<HTMLInputElement>('[aria-label="Hex code"]');
+    expect(code.value).toBe('#800080');
     await click(swatch(2));
-    await vi.waitFor(() => expect(code.textContent).toBe('#ff5a17'));
+    await vi.waitFor(() => expect(code.value).toBe('#ff5a17'));
+  });
+
+  it('saves a hex colour for the selected slot and updates the picker', async () => {
+    page.mount();
+    await handles(3);
+    await click(swatch(2));
+    const code = await page.find<HTMLInputElement>('[aria-label="Hex code"]');
+    await vi.waitFor(() => expect(code.value).toBe('#ff5a17'));
+    code.value = '12AB34';
+    code.dispatchEvent(new Event('input'));
+    code.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(page.changes()).toEqual([{
+      method: 'POST', url: '/api/v1/palettes/1/colours/2/', body: { red: 18, green: 171, blue: 52 },
+    }]));
+    await click(swatch(1));
+    await click(swatch(2));
+    await vi.waitFor(() => expect(code.value).toBe('#12ab34'));
+  });
+
+  it('rejects invalid hex values and accepts shorthand on Enter', async () => {
+    page.mount();
+    await handles(3);
+    const code = await page.find<HTMLInputElement>('[aria-label="Hex code"]');
+    code.value = '#12xz';
+    code.dispatchEvent(new Event('input'));
+    code.dispatchEvent(new Event('change'));
+    await page.shows('Enter a 3- or 6-digit hex colour');
+    expect(code.getAttribute('aria-invalid')).toBe('true');
+    expect(page.changes()).toEqual([]);
+    code.value = '#abc';
+    code.dispatchEvent(new Event('input'));
+    code.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await vi.waitFor(() => expect(page.changes()).toEqual([{
+      method: 'POST', url: '/api/v1/palettes/1/colours/1/', body: { red: 170, green: 187, blue: 204 },
+    }]));
+    expect(code.value).toBe('#aabbcc');
+  });
+
+  it('restores the hex colour when the device rejects it', async () => {
+    page.mount();
+    await handles(3);
+    const code = await page.find<HTMLInputElement>('[aria-label="Hex code"]');
+    page.backend.respond = () => ({ status: 400, body: { error: 'Rejected by the device', code: 400 } });
+    code.value = '#123456';
+    code.dispatchEvent(new Event('input'));
+    code.dispatchEvent(new Event('change'));
+    await page.shows('Rejected by the device');
+    await vi.waitFor(() => expect(code.value).toBe('#800080'));
   });
 
   it('stops adding and removing at the limits of the palette', async () => {

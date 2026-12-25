@@ -247,6 +247,8 @@ The `animation` is one of `snake`, `normal`, `breath`, `rainbow`, `hourglass`, `
 ### Colour Palettes
 
 The colours of the animations are stored in palettes. There are 4 palettes with 7 slots each, both are counted from 1.
+In the web interface, select a colour and use the colour wheel or enter a 3- or 6-digit hex value.
+Press Enter or leave the hex field to save it.
 A slot contains one colour or is empty. The colours are kept after a restart, changes are saved within 5 seconds.
 
 An animation does not contain colours itself. It points to a palette and to some of its slots:
