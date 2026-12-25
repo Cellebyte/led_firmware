@@ -103,6 +103,8 @@ export type SnakeAnimation = NormalAnimation & {
    */
   steps?: number;
   direction?: AnimationDirection;
+  /** Shows all colours at once, change_colour is ignored then */
+  all_colours?: boolean;
 };
 
 export interface RainbowAnimation {

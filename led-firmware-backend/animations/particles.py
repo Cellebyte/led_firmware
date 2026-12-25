@@ -27,7 +27,7 @@ class Particle:
         brightness: int = FULL,
         fade: int = 0,
         tail: int = 0,
-        bursts: bool = False,
+        bursts: list[tuple[int, int, int]] = (),
     ):
         self.colour = colour
         self.position = position
@@ -38,7 +38,7 @@ class Particle:
         self.fade = fade
         # LEDs which glow behind the particle
         self.tail = tail
-        # Rockets and drops turn into other particles
+        # Rockets and drops turn into other particles of these colours
         self.bursts = bursts
 
 
@@ -57,7 +57,8 @@ class Particles(animations.effect.Effect):
         self.particles = []
         self.pause = 0
         self.charge = 0
-        self.drop_colour = None
+        self.drop_colours = None
+        self.next_colour = 0
         self.emitter = 0
         self.emitter_direction = 1
         self.sparks = 0
@@ -105,6 +106,13 @@ class Particles(animations.effect.Effect):
     def pick_colour(self) -> tuple[int, int, int]:
         return self.get_colour(between(0, len(self.colour_selectors) - 1))
 
+    def next_colours(self) -> list[tuple[int, int, int]]:
+        """Returns all colours, each of them is the first one in turn."""
+        amount = len(self.colour_selectors)
+        first = self.next_colour % amount
+        self.next_colour = first + 1
+        return [self.get_colour((first + i) % amount) for i in range(amount)]
+
     def emit(self, *args, **kwargs):
         if len(self.particles) < self.MAX_PARTICLES:
             self.particles.append(Particle(*args, **kwargs))
@@ -145,24 +153,27 @@ class Particles(animations.effect.Effect):
                 ticks = 200 - 150 * speed // 100
                 height = self.top_position * between(50, 90) // 100
                 gravity = -(2 * height // (ticks * ticks))
+                colours = self.next_colours()
                 self.emit(
-                    self.pick_colour(),
+                    colours[0],
                     0,
                     -gravity * ticks,
                     gravity,
                     brightness=39321,
                     tail=6,
-                    bursts=True,
+                    bursts=colours,
                 )
             return
         rocket = self.particles[0]
         if rocket.bursts and rocket.velocity <= 0:
             self.particles = []
+            main, *others = rocket.bursts
             fragments = 10 + density // 5
             for i in range(fragments):
                 velocity = self.length * between(150, 300) // 50000
+                # Every second fragment has the colour of the rocket, the others share the rest.
                 self.emit(
-                    rocket.colour,
+                    others[i // 2 % len(others)] if others and i % 2 else main,
                     rocket.position,
                     velocity * (2 * i + 1 - fragments) // fragments,
                     rocket.gravity * 38 >> 8,
@@ -178,9 +189,9 @@ class Particles(animations.effect.Effect):
         if landed:
             self.particles = [p for p in self.particles if p.position > 0]
             for drop in landed:
-                for _ in range(3 if drop.bursts else 0):
+                for i in range(3 if drop.bursts else 0):
                     self.emit(
-                        drop.colour,
+                        drop.bursts[i % len(drop.bursts)],
                         UNIT // 10,
                         self.length * between(50, 150) // 50000,
                         gravity // 3,
@@ -188,15 +199,20 @@ class Particles(animations.effect.Effect):
                         fade=FULL // 50,
                     )
         # The next drop grows at the top until it is heavy enough to fall.
-        if self.drop_colour is None:
-            self.drop_colour = self.pick_colour()
+        if self.drop_colours is None:
+            self.drop_colours = self.next_colours()
         self.charge += 1
         if self.charge >= self.get_drop_interval(density):
             self.emit(
-                self.drop_colour, self.top_position, 0, gravity, tail=4, bursts=True
+                self.drop_colours[0],
+                self.top_position,
+                0,
+                gravity,
+                tail=4,
+                bursts=self.drop_colours,
             )
             self.charge = 0
-            self.drop_colour = self.pick_colour()
+            self.drop_colours = self.next_colours()
 
     def get_drop_interval(self, density: int) -> int:
         return 150 - 135 * density // 100
@@ -244,7 +260,7 @@ class Particles(animations.effect.Effect):
         if self.pause <= 0 and len(balls) < 1 + density * 9 // 100:
             self.pause = 100 - 75 * density // 100
             self.emit(
-                self.pick_colour(),
+                self.next_colours()[0],
                 0,
                 -gravity * ticks * between(77, 114) // 100,
                 gravity,
@@ -276,10 +292,10 @@ class Particles(animations.effect.Effect):
 
         self.leds.pixels.clear()
         self.mirrored = self.direction == "down"
-        if effect == "dripdrop" and self.drop_colour is not None:
+        if effect == "dripdrop" and self.drop_colours is not None:
             interval = self.get_drop_interval(density)
             level = 256 * self.charge * self.charge // (interval * interval)
-            self.light(self.top, self.drop_colour, level)
+            self.light(self.top, self.drop_colours[0], level)
         elif effect == "sparkler":
             self.light_between(self.emitter, self.pick_colour(), between(153, 256))
         self.draw_particles()

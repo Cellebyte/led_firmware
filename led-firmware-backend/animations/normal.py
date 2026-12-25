@@ -26,8 +26,11 @@ class Normal(animations.base.BaseAnimation):
 
     @property
     def colour(self) -> RGB:
+        return self.get_selected(self._colour_selector_index)
+
+    def get_selected(self, index: int) -> RGB:
         colour = self.colour_palettes[self.palette_selector][
-            self.colour_selectors[self._colour_selector_index]
+            self.colour_selectors[index]
         ]
         if colour is None:
             return COLOURS.BLACK

@@ -45,12 +45,7 @@ class Effect(animations.normal.Normal):
         return self.store.load(self.get_key("direction"), default=self.default_direction)
 
     def get_colour(self, index: int) -> tuple[int, int, int]:
-        colour = self.colour_palettes[self.palette_selector][
-            self.colour_selectors[index]
-        ]
-        if colour is None:
-            return (0, 0, 0)
-        return colour.as_normalized_tuple()
+        return self.get_selected(index).as_normalized_tuple()
 
     def light(self, height: int, colour: tuple[int, int, int], level: int):
         """Adds light to one LED, the level 256 is the full brightness."""

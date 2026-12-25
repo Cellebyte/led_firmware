@@ -173,6 +173,7 @@ also what animations are registered and available to the driver.
 This is an animation which runs a connected length of leds through the led strip.
 It stores the `steps` between each tick and the `length` of the snake. Its colours come from a [colour palette](#colour-palettes).
 With `change_colour` it takes the next colour each time it starts over.
+With `all_colours` it is split into parts which show all of them at once, the first one is its head.
 The `length` and the `steps` have to be smaller than the number of LEDs. The `direction` is either `up` or `down`.
 
 ### breath
@@ -190,6 +191,7 @@ The grain next to the middle falls first, the others wait where they are. Severa
 
 This shows one of the effects `fireworks`, `dripdrop`, `sparkler` or `pinball`, which is selected with `effect`.
 All of them use the `speed` and the `density`, both from 1 to 100, and at most 30 particles.
+The rockets, drops and balls take the colours in turn. Where rockets explode and drops land, the other colours are mixed in.
 The ground is at the first LED for the `direction` `up` and at the last one for `down`.
 
 ### off
@@ -294,7 +296,7 @@ Use both slots for the snake and start it:
 
 ```bash
 curl -X PUT -d '{"palette_selector": 1, "colour_selectors": [2, 5], "change_colour": true}' "$ENDPOINT/animation/snake"
-{"length": 30, "steps": 1, "direction": "up", "colour_selectors": [2, 5], "palette_selector": 1, "current_colour": {"red": 255, "green": 0, "blue": 0}, "change_colour": true}
+{"length": 30, "steps": 1, "direction": "up", "all_colours": false, "colour_selectors": [2, 5], "palette_selector": 1, "current_colour": {"red": 255, "green": 0, "blue": 0}, "change_colour": true}
 curl -X PUT -d '{"animation": "snake"}' "$ENDPOINT/animation/"
 {"animation": "snake"}
 ```

@@ -107,6 +107,19 @@ class LEDDriver:
     def get(self, unit) -> RGB:
         return RGB.from_tuple(self.remap_color_channel(self.pixels[unit]))
 
+    def set_range(self, first: int, amount: int, rgb: RGB):
+        """Sets neighbouring LEDs, it continues at the start of the strip after the end."""
+        while amount > 0:
+            first %= self.len_leds
+            fitting = min(amount, self.len_leds - first)
+            self.set(rgb, first)
+            buf = self.pixels.buf
+            buf[first * 3 : (first + fitting) * 3] = (
+                bytes(buf[first * 3 : first * 3 + 3]) * fitting
+            )
+            first += fitting
+            amount -= fitting
+
     def set_all(self, rgb: RGB):
         self.pixels.fill(self.remap_color_channel(rgb.as_normalized_tuple()))
 
