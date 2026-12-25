@@ -4,18 +4,20 @@ import { loadEnv } from 'vite';
 import { fileURLToPath, URL } from 'node:url';
 import mockBackend from './mock/plugin.ts';
 
+const getDevice = (mode: string) => (
+  mode === 'development' ? loadEnv(mode, import.meta.dirname, 'LED_').LED_DEVICE_URL : undefined
+);
+
 // The API does not send CORS headers, so the browser has to reach it through the dev server.
 function deviceProxy(mode: string) {
-  if (mode !== 'development') return undefined;
-  const { LED_DEVICE_URL: target } = loadEnv(mode, import.meta.dirname, 'LED_');
-  if (!target) {
-    throw new Error('Set LED_DEVICE_URL=http://<device> in .env.local or run "npm run dev:mock".');
-  }
-  return { '/api/v1': { target, changeOrigin: true } };
+  const target = getDevice(mode);
+  return target ? { '/api/v1': { target, changeOrigin: true } } : undefined;
 }
 
+const isSimulated = (mode: string) => mode === 'mock' || (mode === 'development' && !getDevice(mode));
+
 export default defineConfig(({ mode }) => ({
-  plugins: [vue(), ...(mode === 'mock' ? [mockBackend()] : [])],
+  plugins: [vue(), ...(isSimulated(mode) ? [mockBackend()] : [])],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

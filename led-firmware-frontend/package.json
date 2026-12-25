@@ -31,6 +31,7 @@
     "vue-router": "^5.0.0"
   },
   "devDependencies": {
+    "@micropython/micropython-webassembly-pyscript": "1.29.0-6",
     "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.2",
     "ajv": "^8.20.0",

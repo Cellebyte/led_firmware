@@ -1,4 +1,4 @@
-/** Provides the routes and the validation described in openapi.yaml. */
+/** Checks answers of the backend with openapi.yaml. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Ajv } from 'ajv';
@@ -7,14 +7,6 @@ import { parse } from 'yaml';
 interface Schema {
   $ref?: string;
   type?: string;
-  example?: unknown;
-  enum?: unknown[];
-  minimum?: number;
-  items?: Schema;
-  properties?: Record<string, Schema>;
-  allOf?: Schema[];
-  oneOf?: Schema[];
-  anyOf?: Schema[];
   discriminator?: { propertyName: string, mapping?: Record<string, string> };
 }
 
@@ -24,7 +16,6 @@ interface Content {
 
 interface SpecOperation {
   parameters?: { name: string, in: string, schema: Schema }[];
-  requestBody?: Content;
   responses: Record<string, Content>;
 }
 
@@ -38,14 +29,10 @@ export type Params = Record<string, string | number>;
 export interface Operation {
   /** Method and path as written in openapi.yaml, e.g. `GET /palettes/`. */
   id: string;
-  hasBody: boolean;
   /** Returns the parameters of the path or null if it belongs to another operation. */
   match(method: string, path: string): Params | null;
-  /** Return what is wrong or null. */
-  validateBody(body: unknown, params: Params): string | null;
+  /** Returns what is wrong or null. */
   validateResponse(status: number, body: unknown, params: Params): string | null;
-  /** The success response with values made up from its schema. */
-  example(params: Params): { status: number, body: object };
 }
 
 const json = (content?: Content) => content?.content?.['application/json']?.schema;
@@ -84,25 +71,6 @@ export function createContract(spec: Spec): Operation[] {
     return `${instancePath.slice(1) || 'Body'} ${message}${allowed}`;
   }
 
-  function example(reference: Schema): unknown {
-    const schema = dereference(reference);
-    if (schema.example !== undefined) return schema.example;
-    if (schema.enum) return schema.enum[0];
-    if (schema.allOf) return Object.assign({}, ...schema.allOf.map(example));
-    const variants = schema.oneOf ?? schema.anyOf;
-    if (variants) return example(variants[0]);
-    switch (schema.type) {
-      case 'array': return schema.items ? [example(schema.items)] : [];
-      case 'integer':
-      case 'number': return schema.minimum ?? 0;
-      case 'boolean': return false;
-      case 'string': return '';
-      default: return Object.fromEntries(
-        Object.entries(schema.properties ?? {}).map(([key, value]) => [key, example(value)]),
-      );
-    }
-  }
-
   function createOperation(path: string, method: string, operation: SpecOperation): Operation {
     const parameters = (operation.parameters ?? []).filter(parameter => parameter.in === 'path');
     const pattern = new RegExp(`^${path.replace(/\/$/, '').replace(/\{(\w+)\}/g, '(?<$1>[^/]+)')}/?$`);
@@ -110,7 +78,6 @@ export function createContract(spec: Spec): Operation[] {
 
     return {
       id: `${method.toUpperCase()} ${path}`,
-      hasBody: operation.requestBody !== undefined,
       match(requestMethod, requestPath) {
         const match = requestMethod === method.toUpperCase() && requestPath.match(pattern);
         if (!match) return null;
@@ -122,14 +89,9 @@ export function createContract(spec: Spec): Operation[] {
         }
         return params;
       },
-      validateBody: (body, params) => validate(selectVariant(json(operation.requestBody), params), body),
       validateResponse(status, body, params) {
         const response = operation.responses[status] ?? operation.responses[status < 300 ? success : 'default'];
         return validate(selectVariant(json(response), params), body);
-      },
-      example(params) {
-        const schema = selectVariant(json(operation.responses[success]), params);
-        return { status: Number(success), body: schema ? example(schema) as object : {} };
       },
     };
   }

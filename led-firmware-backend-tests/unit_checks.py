@@ -88,6 +88,24 @@ def check_snake_colour_order():
     assert colours == [(200, 0, 0), (0, 200, 0), (0, 0, 200), (200, 0, 0)], colours
 
 
+def check_snake_shows_all_colours():
+    selected = [(200, 0, 0), (0, 200, 0), (0, 0, 200)]
+    for direction, sign in (("up", 1), ("down", -1)):
+        leds, snake = setup(Snake, all_colours=True, colour_selectors=[1, 2, 3])
+        snake.store.save("snake.direction", direction)
+        snake.store.save("snake.steps", 7)
+        for _ in range(LEDS // 7 * 2):
+            snake.loop()
+            body = [leds.pixels[(snake.position - sign * k) % LEDS] for k in range(30)]
+            assert body == [colour for colour in selected for _ in range(10)], body
+            assert len(lit(leds)) == 30
+    # Less LEDs than colours
+    snake.store.save("snake.length", 2)
+    snake.loop()
+    assert len(lit(leds)) == 2
+    assert rejects(snake, all_colours=1.5)
+
+
 def check_breath_reaches_both_ends():
     for dim in (0.05, 1):
         leds, breath = setup(Breath, dim_percentage=dim)
@@ -142,16 +160,35 @@ def check_hourglass_is_exact():
     hourglass, at = start_hourglass(duration=100)
     half = LEDS // 2
     assert at(0) == set(range(half, LEDS)) and hourglass.remaining == 100
-    sand = at(50000)
-    assert len(sand) == half and hourglass.remaining == 50
-    assert min(sand) == 0 and max(sand) < LEDS - 90
-    sand = at(99900)
-    assert sand == set(range(half - 1)) | {half} and hourglass.remaining == 1
+    # Three grains are falling, the waiting ones have not moved and left a gap.
+    assert at(50000) == set(range(106)) | {124, 269, 324} | set(range(325, LEDS))
+    assert hourglass.remaining == 50
+    assert at(99900) == set(range(half - 1)) | {257} and hourglass.remaining == 1
     assert at(100000) == set() and hourglass.remaining == 0
     assert at(100500) == set(range(half))
     assert at(105000) == at(200000) == set(range(half))
     # The clock of the device starts over.
     assert at(-5000) == set(range(half)) and hourglass.remaining == 0
+
+
+def check_hourglass_drains_from_the_middle():
+    for direction in ("down", "up"):
+        _, at = start_hourglass(duration=400, direction=direction)
+        heights = [LEDS - 1 - i if direction == "up" else i for i in range(LEDS)]
+        waiting = LEDS // 2
+        for milliseconds in range(0, 400000, 1700):
+            sand = {heights[i] for i in at(milliseconds)}
+            assert len(sand) == LEDS // 2, milliseconds
+            # At most one grain is on its way, everything else rests at one of the ends.
+            top = LEDS
+            while top - 1 in sand:
+                top -= 1
+            bottom = 0
+            while bottom in sand:
+                bottom += 1
+            assert LEDS - top + bottom >= LEDS // 2 - 1, milliseconds
+            assert top >= waiting, milliseconds
+            waiting = top
 
 
 def check_hourglass_starts_over():
@@ -185,6 +222,27 @@ def check_particles_stay_within_their_limits():
                 bright += bool(lit(leds))
             assert bright > 400, (effect, speed, density, bright)
             assert all(red == blue == 0 for red, _, blue in leds.pixels[:])
+
+
+def check_explosions_mix_the_colours():
+    selected = [(200, 0, 0), (0, 200, 0), (0, 0, 200)]
+    for effect in ("fireworks", "dripdrop"):
+        _, particles = setup(
+            Particles, density=100, speed=100, colour_selectors=[1, 2, 3]
+        )
+        particles.store.save("particles.effect", effect)
+        launched = []
+        previous = []
+        for _ in range(1500):
+            particles.loop()
+            new = [p for p in particles.particles if p not in previous]
+            launched += [p.colour for p in new if p.bursts]
+            colours = [p.colour for p in new if not p.bursts]
+            if colours:
+                assert set(colours) == set(selected), (effect, colours)
+                assert all(colours.count(colours[0]) >= colours.count(c) for c in selected)
+            previous = particles.particles
+        assert launched[:4] == selected + selected[:1], (effect, launched)
 
 
 def check_switching_the_effect_starts_over():

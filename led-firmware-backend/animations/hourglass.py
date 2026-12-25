@@ -1,4 +1,3 @@
-import math
 import time
 
 from objects.animation import Animation
@@ -82,21 +81,19 @@ class Hourglass(animations.effect.Effect):
                 self.draw_sand(0, grains, 0)
             return
 
-        neck = self.leds.len_leds - grains
+        # The grain next to the middle leaves first, the others wait where they are.
+        # So all of them fall equally deep, and the last one lands when the time is up.
+        depth = self.leds.len_leds - grains
         fall = min(self.FALL_MS, duration // 4)
         landed = max(0, (elapsed - fall) * grains // (duration - fall))
         departed = landed
         while departed < grains:
-            # The higher the sand below, the shorter the fall. The last grain lands when the time is up.
-            departure = int(fall * (1 - math.sqrt(1 - departed / (grains - 1))))
-            departure += (departed + 1) * (duration - fall) // grains
-            falling = elapsed - departure
+            falling = elapsed - (departed + 1) * (duration - fall) // grains
             if falling < 0:
                 break
-            fallen = falling * falling * (neck - 1) // (fall * fall)
-            height = max(departed, neck - 1 - fallen)
+            fallen = min(depth, falling * falling * depth // (fall * fall))
             colour = self.get_colour(departed * len(self.colour_selectors) // grains)
-            self.light(height, colour, 256)
+            self.light(depth + departed - fallen, colour, 256)
             departed += 1
         self.draw_sand(0, landed, 0)
-        self.draw_sand(departed, grains, neck)
+        self.draw_sand(departed, grains, depth + departed)

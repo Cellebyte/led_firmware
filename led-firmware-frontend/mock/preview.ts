@@ -1,10 +1,10 @@
-/** Shows the LEDs of the mock below the website. Only loaded by `npm run dev:mock`. */
+/** Shows the LEDs of the simulated device below the website. */
 const LED_SIZE = 10;
 
 const panel = document.createElement('details');
 panel.open = true;
 panel.style.cssText = 'position:fixed;inset:auto 0 0;z-index:1030;padding:.5rem 1rem;color:#fff;background:#16181b';
-panel.innerHTML = '<summary>LED strip of the mock</summary><canvas style="display:block;width:100%;margin-top:.5rem"></canvas>';
+panel.innerHTML = '<summary>LED strip of the simulated device</summary><canvas style="display:block;width:100%;margin-top:.5rem"></canvas>';
 document.body.append(panel);
 
 const canvas = panel.querySelector('canvas')!;

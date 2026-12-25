@@ -109,11 +109,20 @@ describe('LedControl', () => {
     await page.find(`${swatch(1)}.active`);
   });
 
+  it('shows the hex code of the selected colour', async () => {
+    page.mount();
+    await handles(3);
+    const code = await page.find('[aria-label="Hex code"]');
+    expect(code.textContent).toBe('#800080');
+    await click(swatch(2));
+    await vi.waitFor(() => expect(code.textContent).toBe('#ff5a17'));
+  });
+
   it('stops adding and removing at the limits of the palette', async () => {
     page.mount();
     await click('.tab:nth-child(4)');
     await handles(1);
-    expect(page.root.querySelector<HTMLButtonElement>('.card .btn-outline-danger')!.disabled).toBe(true);
+    expect((await page.find<HTMLButtonElement>('.card .btn-outline-danger')).disabled).toBe(true);
     for (let amount = 2; amount <= 7; amount += 1) {
       await click('.swatch.add');
       await page.shows(`${amount} of 7 colours`);

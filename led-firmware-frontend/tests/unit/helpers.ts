@@ -3,20 +3,22 @@ import { createApp, type Component } from 'vue';
 import { expect, vi } from 'vitest';
 import apiFactory from '@/ledFirmwareFrontend';
 import storeFactory from '@/store';
-import { createMockBackend, type MockResponse } from '../../mock/backend';
+import { startFirmware, type FirmwareResponse } from '../../mock/firmware';
 
-type Respond = (method: string, url: string, body: string) => MockResponse;
+type Respond = (method: string, url: string, body: string) => FirmwareResponse | Promise<FirmwareResponse>;
 
 export function mountWithMock(component: Component) {
   const warnings: string[] = [];
   const requests: { method: string, url: string, body: unknown }[] = [];
-  const backend = { respond: createMockBackend().handle as Respond };
+  const firmware = startFirmware();
+  const respond: Respond = async (...request) => (await firmware).request(...request);
+  const backend = { respond };
 
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const body = (init.body as string) ?? '';
     requests.push({ method: init.method!, url, body: body && JSON.parse(body) });
-    const response = backend.respond(init.method!, url, body);
+    const response = await backend.respond(init.method!, url, body);
     return new Response(JSON.stringify(response.body), { status: response.status });
   });
 
@@ -35,8 +37,9 @@ export function mountWithMock(component: Component) {
     warnings,
     changes: () => requests.filter(({ method }) => method !== 'GET'),
     mount: () => app.mount(root),
-    unmount() {
+    async unmount() {
       app.unmount();
+      await (await firmware).stop();
       root.remove();
       localStorage.clear();
       vi.unstubAllGlobals();

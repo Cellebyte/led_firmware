@@ -3,7 +3,7 @@ from collections import OrderedDict
 import driver.colour_palettes
 import driver.led
 import driver.store
-from errors import VALUE_NOT_IN_RANGE
+from errors import VALUE_NOT_IN_RANGE, VALUE_NOT_OF_TYPE
 from objects.animation import Animation
 from objects.direction import Direction
 from objects.rgb import COLOURS
@@ -69,6 +69,19 @@ class Snake(animations.normal.Normal):
         assert isinstance(value, Direction)
         self.store.save(self.get_key("direction"), value.value)
 
+    @property
+    def all_colours(self) -> bool:
+        """Whether the snake shows all colours at once instead of one of them."""
+        return self.store.load(self.get_key("all_colours"), default=False)
+
+    @all_colours.setter
+    def all_colours(self, value: bool):
+        if not isinstance(value, bool):
+            raise ValueError(
+                VALUE_NOT_OF_TYPE(self.__class__.__name__, "all_colours", value, bool)
+            )
+        self.store.save(self.get_key("all_colours"), value)
+
     def apply(self, data: dict) -> bool:
         changed = False
         if "length" in data.keys() and int(data["length"]) != self.length:
@@ -80,6 +93,9 @@ class Snake(animations.normal.Normal):
         if "direction" in data.keys() and data["direction"] != self.direction.value:
             self.direction = Direction(data["direction"])
             changed = True
+        if "all_colours" in data and data["all_colours"] != self.all_colours:
+            self.all_colours = data["all_colours"]
+            changed = True
         return super().apply(data) or changed
 
     def as_dict(self) -> dict:
@@ -88,14 +104,30 @@ class Snake(animations.normal.Normal):
                 ("length", self.length),
                 ("steps", self.steps),
                 ("direction", self.direction.value),
+                ("all_colours", self.all_colours),
             ]
             + [(key, value) for key, value in super().as_dict().items()]
         )
+
+    def draw_all_colours(self, step: int, length: int):
+        """Splits the snake into parts of the same length, the first colour is its head."""
+        self.leds.pixels.clear()
+        colours = len(self.colour_selectors)
+        for index in range(colours):
+            start = index * length // colours
+            end = (index + 1) * length // colours
+            first = self.position - end + 1 if step > 0 else self.position + start
+            self.leds.set_range(first, end - start, self.get_selected(index))
 
     def loop(self):
         leds = self.leds.len_leds
         step = 1 if self.direction.value == "up" else -1
         length = self.length
+        if self.all_colours:
+            self.position += step * self.steps * self.leds.ticks
+            self.position %= leds
+            self.draw_all_colours(step, length)
+            return
         colour = self.colour.normalize()
         for _ in range(min(self.steps * self.leds.ticks, leds)):
             position = self.position + step

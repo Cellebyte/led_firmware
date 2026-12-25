@@ -552,6 +552,9 @@ components:
               description: Has to be smaller than the number of LEDs
             direction:
               $ref: "#/components/schemas/AnimationDirection"
+            all_colours:
+              type: boolean
+              description: Shows all colours at once, change_colour is ignored then
 
     PolyAnimation:
       oneOf:

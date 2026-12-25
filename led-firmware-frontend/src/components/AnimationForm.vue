@@ -3,13 +3,12 @@
     <b-alert :model-value="message !== null && !(message.variant === 'success' && hasChanges)" :variant="message?.variant">{{ message?.text }}</b-alert>
     <b-form v-if="form" @submit.prevent="onSubmit" @reset.prevent="onReset">
       <template v-if="form.palette_selector !== undefined">
-        <b-form-group label="Colour palette" label-for="palette" class="mb-3">
-          <b-form-select
-            id="palette"
-            v-model="form.palette_selector"
-            :options="getAvailablePalettes"
-            required
-            @update:model-value="onPaletteChange"
+        <b-form-group label="Colour palette" class="mb-3">
+          <palette-tabs
+            :palettes="getAvailablePalettes"
+            :colours="getColourPalettes"
+            :active="form.palette_selector"
+            @select="selectPalette"
           />
         </b-form-group>
         <b-form-group :label="singleColour ? 'Colour' : 'Colours'" class="mb-3">
@@ -23,16 +22,28 @@
               @click="toggleColour(slot)"
             />
           </div>
-          <b-form-checkbox
-            v-if="!singleColour && form.change_colour !== undefined"
-            v-model="form.change_colour"
-            button
-            button-variant="outline-dark"
-            size="sm"
-            class="mt-2"
-          >
-            Cycle through the colours: {{ form.change_colour ? 'on' : 'off' }}
-          </b-form-checkbox>
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            <b-form-checkbox
+              v-if="form.all_colours !== undefined"
+              v-model="form.all_colours"
+              button
+              button-variant="outline-dark"
+              size="sm"
+              @update:model-value="on => { if (on && form) form.change_colour = false; }"
+            >
+              All colours at once: {{ form.all_colours ? 'on' : 'off' }}
+            </b-form-checkbox>
+            <b-form-checkbox
+              v-if="!singleColour && form.change_colour !== undefined"
+              v-model="form.change_colour"
+              button
+              button-variant="outline-dark"
+              size="sm"
+              @update:model-value="on => { if (on && form?.all_colours) form.all_colours = false; }"
+            >
+              Cycle through the colours: {{ form.change_colour ? 'on' : 'off' }}
+            </b-form-checkbox>
+          </div>
         </b-form-group>
       </template>
       <b-form-group v-if="form.duration !== undefined" label="Duration" class="mb-3">
@@ -94,6 +105,7 @@ import {
 } from '@/types/api';
 import type { AnimationOptions } from '@/types/components';
 import ColourSwatch from '@/components/ColourSwatch.vue';
+import PaletteTabs from '@/components/PaletteTabs.vue';
 import { useAnimationsStore } from '@/store/modules/Animations';
 import { useColourPalettesStore } from '@/store/modules/ColourPalettes';
 import { describeError, useStatusStore } from '@/store/modules/Status';
@@ -176,8 +188,9 @@ function toggleColour(slot: number) {
   }
 }
 
-function onPaletteChange() {
+function selectPalette(id: number) {
   if (!form.value) return;
+  form.value.palette_selector = id;
   const slots = Object.keys(paletteColours.value).map(Number);
   const available = (form.value.colour_selectors ?? []).filter(slot => slots.includes(slot));
   form.value.colour_selectors = available.length > 0 ? available : slots.slice(0, 1);

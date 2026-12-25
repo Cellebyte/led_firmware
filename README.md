@@ -119,20 +119,21 @@ Run `make build` before to also test the content of the ROMFS.
 ```bash
 cd led-firmware-frontend
 npm install
-npm run dev:mock # http://localhost:8181 with an in-memory mock of the API, no device needed
+npm run dev # http://localhost:8181 with a simulated device
 ```
 
-To use a real device set its address in `led-firmware-frontend/.env.local` and start `npm run dev`:
+To use a real device set its address in `led-firmware-frontend/.env.local`. `npm run dev:mock` still simulates one then.
 
 ```bash
 LED_DEVICE_URL=http://192.168.1.20
 ```
 
-The mock in `led-firmware-frontend/mock` takes its routes and validation from `openapi.yaml`. State and limits of the
-firmware are added in `backend.ts`, operations missing there are answered with an example. Its state is lost on restart.
+The simulated device in `led-firmware-frontend/mock` runs `led-firmware-backend` with MicroPython for WebAssembly
+and shows the LED strip at the bottom of the page. Only the hardware is replaced, see `mock/device`.
+It restarts with its saved state when a Python file changes. The state is lost when the dev server stops.
+It does not show how fast the ESP32 is or whether its memory is sufficient.
 
-It also runs the animations and shows the LED strip at the bottom of the page. `strip.ts` and `effects.ts`
-are copies of `led-firmware-backend/animations`, so change both.
+Keep the version of `@micropython/micropython-webassembly-pyscript` the same as `micropython_version` in the `Makefile`.
 
 The API client `led-firmware-frontend/src/types/api.ts` is generated from `openapi.yaml`, so do not edit it.
 Starting or building the frontend updates it, `./gen_fetch_frontend_client.sh` does it separately. Commit the result.
@@ -172,6 +173,7 @@ also what animations are registered and available to the driver.
 This is an animation which runs a connected length of leds through the led strip.
 It stores the `steps` between each tick and the `length` of the snake. Its colours come from a [colour palette](#colour-palettes).
 With `change_colour` it takes the next colour each time it starts over.
+With `all_colours` it is split into parts which show all of them at once, the first one is its head.
 The `length` and the `steps` have to be smaller than the number of LEDs. The `direction` is either `up` or `down`.
 
 ### breath
@@ -183,12 +185,13 @@ Its colours come from a [colour palette](#colour-palettes). With `change_colour`
 
 This is a timer. The sand runs through within `duration` seconds, then it blinks for 5 seconds and stays full.
 `remaining` are the seconds left. It starts over when the animation is selected or its `duration` changes.
-Several colours are layers of the sand. The `direction` is the one the sand falls in.
+The grain next to the middle falls first, the others wait where they are. Several colours are layers of the sand. The `direction` is the one the sand falls in.
 
 ### particles
 
 This shows one of the effects `fireworks`, `dripdrop`, `sparkler` or `pinball`, which is selected with `effect`.
 All of them use the `speed` and the `density`, both from 1 to 100, and at most 30 particles.
+The rockets, drops and balls take the colours in turn. Where rockets explode and drops land, the other colours are mixed in.
 The ground is at the first LED for the `direction` `up` and at the last one for `down`.
 
 ### off
@@ -293,7 +296,7 @@ Use both slots for the snake and start it:
 
 ```bash
 curl -X PUT -d '{"palette_selector": 1, "colour_selectors": [2, 5], "change_colour": true}' "$ENDPOINT/animation/snake"
-{"length": 30, "steps": 1, "direction": "up", "colour_selectors": [2, 5], "palette_selector": 1, "current_colour": {"red": 255, "green": 0, "blue": 0}, "change_colour": true}
+{"length": 30, "steps": 1, "direction": "up", "all_colours": false, "colour_selectors": [2, 5], "palette_selector": 1, "current_colour": {"red": 255, "green": 0, "blue": 0}, "change_colour": true}
 curl -X PUT -d '{"animation": "snake"}' "$ENDPOINT/animation/"
 {"animation": "snake"}
 ```
